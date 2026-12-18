@@ -17,11 +17,12 @@ entrega:
 - **memória de cálculo** passo a passo (padrão ABNT) em HTML, PDF e Word, com croquis em escala, e uma
   **memória simplificada** (entradas, cálculos principais, resultados, gráficos e prints principais).
 
-Dois modos (campo "Modo de cálculo" na seção 1):
-- **otimizador**: o que está descrito acima; as listas a estudar, a seleção/rodadas e os preços ficam na aba
-  **Otimizador**, separada das entradas;
-- **solução única**: você informa D, s, ficha e viga, o programa monta esse modelo, calcula e diz se passa,
-  sem trocar nada (nem corrigir reprovada).
+Três modos (campo "Modo de cálculo" na seção 1; o botão de calcular muda conforme o modo):
+- **só triagem**: dimensiona à mão todas as combinações da aba Otimizador, sem abrir o Slide/PLAXIS;
+- **programa sem otimizador**: você informa D, s, ficha e viga; essa solução vai ao Slide/PLAXIS, que calcula
+  e diz se passa, sem trocar nada (nem corrigir reprovada);
+- **programa com otimizador**: o que está descrito acima. As listas a estudar, a seleção/rodadas e os preços
+  ficam na aba **Otimizador**, separada das entradas.
 
 Adaptado do [cortina-atirantada](https://github.com/victortlacerda/cortina-atirantada) (mesma interface,
 mesmos motores do PLAXIS e do Slide, mesma memória). Histórico em [HISTORICO.md](HISTORICO.md), próximos

@@ -138,11 +138,23 @@ function montarFormulario(proj) {
 }
 
 let abaAtual = "entradas";
+function botoesModo() {
+  const modo = ($("#f_modo") || {}).value || "";
+  const nome = PROG === "plaxis" ? "PLAXIS 2D" : "Slide";
+  const tri = modo.startsWith("só triagem");
+  $("#bt-triagem").hidden = !tri;
+  $("#bt-rodar").hidden = tri;
+  $("#bt-rodar").textContent = modo.startsWith("programa sem") ? `Rodar a solução única no ${nome}` : `Rodar no ${nome} com o otimizador`;
+  document.querySelectorAll(".modos li").forEach((li) => li.classList.toggle("ativo", li.dataset.modo === modo));
+  const bp = $("#bloco-plaxis"); if (bp) bp.style.display = tri ? "none" : "";
+}
+
 function mostrarAba(aba) {
+  botoesModo();
   abaAtual = aba;
   document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === aba));
   document.querySelectorAll("#formulario > details.grupo").forEach((d) => { d.hidden = d.dataset.aba !== aba; });
-  const unica = ($("#f_modo") || {}).value === "solução única (eu monto o modelo)";
+  const unica = ($("#f_modo") || {}).value === "programa sem otimizador (solução única)";
   const nota = $("#nota-otim");
   if (nota) nota.hidden = !(aba === "otimizador" && unica);
   document.querySelectorAll('#formulario > details.grupo[data-aba="otimizador"]').forEach((d) => {
@@ -209,7 +221,7 @@ const AZUL = "#1566d1", ROSA = "#c2185b", ROSA_CL = "#f8d7e3", LAR = "#e07b00", 
 
 function exemplo(p) {
   const H = num(p.H, 4);
-  const unica = p.modo === "solução única (eu monto o modelo)";
+  const unica = p.modo === "programa sem otimizador (solução única)";
   const De = unica ? num(p.u_D, 0.6) : (listaNum(p.v_D)[0] || 0.6);
   const se = unica ? num(p.u_s, 1.0) : (listaNum(p.v_s)[0] || Math.max(De, 1.0));
   const cams = coletarCamadas();
@@ -238,7 +250,7 @@ function desenhar() {
     empuxo: "Em destaque: ficha (trecho da estaca abaixo do fundo), passivo na frente e contra-empuxo atrás, abaixo do ponto de rotação O.",
   };
   const pp = coletar();
-  $("#legenda-croqui").textContent = (txt[grupoAtivo] || "") + (pp.modo === "solução única (eu monto o modelo)"
+  $("#legenda-croqui").textContent = (txt[grupoAtivo] || "") + (pp.modo === "programa sem otimizador (solução única)"
     ? " Solução única: D, s e ficha informados (ficha 0 = desenhada com a ficha mínima do projeto; a de cálculo sai do método completo)."
     : " Exemplo: 1.º diâmetro e 1.º espaçamento das listas da aba Otimizador; ficha mínima do projeto (a ficha de cálculo sai do método completo).");
 }
@@ -488,7 +500,7 @@ async function iniciar() {
   $("#titulo").textContent = `Cortina em balanço · ${nome}`;
   document.title = `Cortina em balanço · ${nome}`;
   $("#bt-rodar").textContent = `Rodar no ${nome}`;
-  $("#rot-rodar").textContent = `Rodar no ${nome}`;
+  document.querySelectorAll(".nome-prog").forEach((s) => { s.textContent = nome; });
   $("#rodape-prog").textContent = `programa do ${nome}`;
   montarFormulario(ESQ.padrao);
   const sel = $("#lista-projetos");

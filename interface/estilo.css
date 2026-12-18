@@ -116,3 +116,6 @@ body.plaxis .ex-slide, body.slide .ex-plaxis { display: none; }
 .abas a { margin-left: auto; align-self: center; font-size: 14px; }
 .nota-otim { background: #fff8e1; border: 1px solid #e0c36b; padding: 8px 12px; border-radius: 6px; }
 #croqui-corte svg, #croqui-frente svg { width: 100%; height: auto; }
+
+.modos li { padding: 3px 6px; border-radius: 4px; color: #666; }
+.modos li.ativo { background: #e8f1fb; color: #000; border-left: 3px solid #1f6fb2; }

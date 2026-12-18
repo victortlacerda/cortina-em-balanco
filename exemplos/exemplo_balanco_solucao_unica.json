@@ -97,7 +97,7 @@
   }
  ],
  "sondagem": [],
- "modo": "solução única (eu monto o modelo)",
+ "modo": "programa sem otimizador (solução única)",
  "u_D": 0.5,
  "u_s": 1.2,
  "u_ficha": 3.0,

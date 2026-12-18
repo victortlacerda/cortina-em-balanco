@@ -54,6 +54,8 @@ class Trabalho:
     def _rodar(self, projeto, programa, so_triagem, alternativas=None, separadas=False):
         try:
             motor = None
+            from . import entrada as E
+            so_triagem = so_triagem or E.MODOS_ANTIGOS.get(projeto.get("modo"), projeto.get("modo")) == E.MODO_TRIAGEM
             if not so_triagem:
                 if programa == "plaxis":
                     from .plaxis.motor import MotorPlaxis

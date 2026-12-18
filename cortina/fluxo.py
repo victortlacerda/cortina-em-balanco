@@ -171,6 +171,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
         prog(etapa=txt, detalhe="")
 
     unica = p.get("modo") == E.MODO_UNICA
+    so_triagem = so_triagem or p.get("modo") == E.MODO_TRIAGEM
     etapa("1. Cálculo manual da solução informada" if unica else "1. Triagem manual de todas as combinações")
     itens, total = A.triagem(perfil, E.grade(p), par, log)
     if not itens and unica:

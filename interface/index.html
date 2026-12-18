@@ -50,12 +50,15 @@
 
 <section id="rodar" class="cartao largo">
   <h2>Calcular</h2>
-  <p>
-    <b>Só triagem</b>: dimensiona à mão todas as combinações, estima o deslocamento de cada uma (viga sobre apoio
-    elástico) e gera a memória, sem abrir o programa de cálculo (segundos a 1 minuto).<br>
-    <b id="rot-rodar">Rodar no programa</b>: faz a triagem e leva as melhores alternativas ao programa, que monta o
-    modelo, calcula, lê os resultados, corrige as reprovadas e gera a memória com FS e deslocamento de cada caso.
-  </p>
+  <p>Três modos (escolha em "Modo de cálculo", seção 1; o modo em uso aparece destacado):</p>
+  <ol class="modos">
+    <li data-modo="só triagem (cálculo manual, sem programa)"><b>Só triagem</b>: dimensiona à mão todas as combinações da aba Otimizador, estima o
+      deslocamento de cada uma (viga sobre apoio elástico) e gera a memória, sem abrir o programa (segundos a 1 minuto).</li>
+    <li data-modo="programa sem otimizador (solução única)"><b>Programa sem otimizador</b>: a solução que você informou (D, s, ficha e viga) é
+      levada ao <span class="nome-prog">programa</span>, que monta o modelo, calcula e diz se passa, sem trocar nada.</li>
+    <li data-modo="programa com otimizador"><b>Programa com otimizador</b>: faz a triagem, leva as melhores alternativas ao
+      <span class="nome-prog">programa</span>, corrige as reprovadas e gera a memória com o ranking.</li>
+  </ol>
   <div id="bloco-plaxis" class="so-plaxis">
     <label>Senha do servidor de scripts do PLAXIS (não fica salva):
       <input type="password" id="senha-plaxis" autocomplete="off"></label>
@@ -63,7 +66,7 @@
     <span class="dica">Depois de abrir, clique em Continue no aviso de licença do PLAXIS.</span>
   </div>
   <div class="botoes">
-    <button id="bt-triagem" class="sec">Só triagem (sem o programa)</button>
+    <button id="bt-triagem">Calcular: só triagem</button>
     <button id="bt-rodar">Rodar no programa</button>
   </div>
   <div class="memoria-alts">

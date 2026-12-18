@@ -59,3 +59,7 @@ Pedido do Victor: opção de memória simplificada e de rodar sem o otimizador, 
 - Interface com abas **Entradas** e **Otimizador** (listas a estudar, seleção e rodadas, preços); painel dos
   croquis mais largo. Grupos renumerados: 9 critérios, 10 PLAXIS/Slide, 11 contorno; O1–O3 no otimizador.
 - Teste novo `testes/teste_solucao_unica.py`; os outros testes falsos OK; exemplos refeitos no Slide real.
+- Ajuste pedido pelo Victor: **três modos explícitos** no campo "Modo de cálculo": só triagem (sem
+  programa), programa sem otimizador (solução única no Slide/PLAXIS) e programa com otimizador. A tela mostra os
+  três, destaca o escolhido e deixa só o botão dele. Projetos salvos com os nomes antigos dos modos são
+  convertidos. Teste novo `testes/teste_modo_triagem.py`.
