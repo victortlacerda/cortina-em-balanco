@@ -21,8 +21,8 @@ from cortina import entrada as E, fluxo as F  # noqa: E402
 DEST = RAIZ / "exemplos" / "modelos"
 
 
-def projeto(programa):
-    p = json.loads((RAIZ / "exemplos" / "exemplo_balanco.json").read_text(encoding="utf-8"))
+def projeto(programa, arquivo="exemplo_balanco.json"):
+    p = json.loads((RAIZ / "exemplos" / arquivo).read_text(encoding="utf-8"))
     base = E.padrao(programa)
     base.update(p)
     base.update(programa=programa)
@@ -54,10 +54,25 @@ def slide():
     mem = RAIZ / "exemplos" / "memoria_exemplo_slide"
     shutil.rmtree(mem, ignore_errors=True)
     mem.mkdir(parents=True)
-    for x in ("memoria_de_calculo.pdf", "memoria_de_calculo.docx"):
-        if (pasta / "memoria" / x).exists():
-            shutil.copy2(pasta / "memoria" / x, mem / x)
+    copiar_memorias(pasta, mem)
     print("Slide:", sorted(x.name for x in DEST.glob("exemplo_slide*")))
+    # o mesmo exemplo no modo solução única (D, s e ficha informados, sem otimizador)
+    pu = projeto("slide", "exemplo_balanco_solucao_unica.json")
+    ru = F.executar(pu, MotorSlide())
+    mem = RAIZ / "exemplos" / "memoria_exemplo_slide_solucao_unica"
+    shutil.rmtree(mem, ignore_errors=True)
+    mem.mkdir(parents=True)
+    copiar_memorias(RAIZ / ru["pasta"], mem)
+    print("Solução única:", sorted(x.name for x in mem.iterdir()))
+
+
+def copiar_memorias(pasta, mem):
+    """memoria/ (completa) e memoria_simplificada/ → memoria_de_calculo*.pdf/docx e memoria_simplificada.pdf/docx."""
+    for sub, nome in (("memoria", "memoria_de_calculo"), ("memoria_simplificada", "memoria_simplificada")):
+        for ext in ("pdf", "docx"):
+            x = pasta / sub / f"memoria_de_calculo.{ext}"
+            if x.exists():
+                shutil.copy2(x, mem / f"{nome}.{ext}")
 
 
 def plaxis():

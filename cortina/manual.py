@@ -147,9 +147,12 @@ def avaliar(perfil, alt, par):
     if f is None:
         return _descarte("ficha não fecha (equilíbrio da cortina em balanço até a ficha máxima)")
     Dmin = f["Dmin"]
-    D = arred(max(Dmin, par["ficha_min"]) + alt["folga_ficha"], par["passo_ficha"])
-    if D > par["ficha_max"] + 1e-9:
-        return _descarte("ficha acima da máxima")
+    if alt.get("ficha_fixa"):          # solução única com a ficha informada pelo usuário: não arredonda nem descarta
+        D = float(alt["ficha_fixa"])
+    else:
+        D = arred(max(Dmin, par["ficha_min"]) + alt["folga_ficha"], par["passo_ficha"])
+        if D > par["ficha_max"] + 1e-9:
+            return _descarte("ficha acima da máxima")
     der = par["derivados"]
     chave_e = (D_est, s)
     if chave_e not in cache:
@@ -188,6 +191,9 @@ def avaliar(perfil, alt, par):
     ms = [m_ficha, m_mom] + ([m_desl] if m_desl is not None else [])
     r["robustez"] = round(min(min(ms), 2.0) + 0.1 * alt["folga_ficha"], 3)
     r["custo"] = custo(r, alt, par)
+    if D < Dmin - 1e-9:
+        r["ok"] = False
+        r["motivos"].append(f"ficha informada {D:.2f} m menor que a mínima do método completo {Dmin:.2f} m".replace(".", ","))
     return r
 
 

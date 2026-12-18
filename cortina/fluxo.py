@@ -170,8 +170,13 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
         log(f"\n=== {txt}")
         prog(etapa=txt, detalhe="")
 
-    etapa("1. Triagem manual de todas as combinações")
+    unica = p.get("modo") == E.MODO_UNICA
+    etapa("1. Cálculo manual da solução informada" if unica else "1. Triagem manual de todas as combinações")
     itens, total = A.triagem(perfil, E.grade(p), par, log)
+    if not itens and unica:
+        raise ValueError("A solução informada não fecha no cálculo manual: "
+                         + "; ".join(A.ESTATISTICA_TRIAGEM.get("descartes", {})) + ". Ajuste D, s ou a ficha (seções 6 e 7), "
+                         "a taxa máxima de armadura ou o vão livre máximo.")
     if not itens:
         raise ValueError("Nenhuma alternativa fecha no cálculo manual. Aumente as listas (diâmetros, espaçamentos), "
                          "a ficha máxima, a taxa máxima de armadura ou o vão livre máximo, e confira os parâmetros "
@@ -221,7 +226,9 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
             abriu = True
         tempos = []
         try:
-            if not alternativas:
+            if unica and not alternativas:      # solução única: só ela, sem seleção nem correção
+                fila, n_rodadas = list(itens), 1
+            elif not alternativas:
                 n1 = max(p["n_software"], min(A.n_pareto(itens, p["delta_H_max_pct"]), p.get("pareto_max", 20)))
                 fila = A.selecionar(itens, n1, assinatura=motor.assinatura, crit_delta=p["delta_H_max_pct"])
                 if n1 > p["n_software"]:
@@ -261,7 +268,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
                         analisadas.append(reg)
                         feitos[res["id"]] = reg
                         gravar_json(pasta / "analisadas.json", analisadas)
-                        if not v["aprovado"] and res.get("principal", True):
+                        if not v["aprovado"] and res.get("principal", True) and not unica:
                             proximas += A.corrigir(item, v["motivos"], perfil, par, razao_criterio(v, p),
                                                    v["M_max"] if v["M_fonte"] == "programa" else None)
                 # só o que já passou NESTA execução: na retomada, alternativas do histórico voltam à fila e são
@@ -317,8 +324,14 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
         x = por_id.get(i)
         return None if not x else f"D = {x['alt']['D']:.2f} m".replace(".", ",")
     esc, extras, _ = A.ranking_completo(linhas)
+    if unica:      # sem ranking: a(s) solução(ões) informada(s), aprovada(s) ou não
+        esc, extras = {}, []
+        for k, x in enumerate(itens):
+            esc["solucao_unica" + (f"_{k + 1}" if k else "")] = x["alt"]["id"]
     familias = {}
     for fn, nome in ((fam_viga, "viga"), (fam_D, "diâmetro")):
+        if unica:
+            break
         if len({fn(l["id_alt"]) for l in linhas} - {None}) > 1:
             for f, v in A.ranking_completo(linhas, fn)[2].items():
                 familias[f"{nome}: {f}"] = v
@@ -327,7 +340,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
     esc_mem = dict(esc)
     for f, v in familias.items():
         esc_mem["familia:" + f] = v["id"]
-    if not esc:    # mostra ao menos a melhor reprovada (maior margem), com modelo, fases e resultados do programa
+    if not esc and not unica:    # mostra ao menos a melhor reprovada (maior margem), com modelo, fases e resultados do programa
         cand = sorted((l for l in linhas if l["id_alt"] in por_id), key=lambda l: -(l.get("margem_min") or 0))
         if cand:
             esc_mem["melhor_reprovada"] = cand[0]["id_alt"]
@@ -360,8 +373,19 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
     etapa("4. Croquis e gráficos")
     figs = desenhar(p, esc_mem, por_id, analisadas, pasta, log)
     etapa("5. Memória de cálculo")
-    arqs = MEM.gerar(p, adot, der, par, perfil, itens, total, analisadas, esc_mem, por_id, figs, motor, pasta,
-                     so_triagem or not motor, log, extras=extras, linhas_rank=linhas, familias=familias)
+    arqs = {}
+    tm = p.get("tipo_memoria") or "completa"
+    if "completa" in tm:
+        arqs = MEM.gerar(p, adot, der, par, perfil, itens, total, analisadas, esc_mem, por_id, figs, motor, pasta,
+                         so_triagem or not motor, log, extras=extras, linhas_rank=linhas, familias=familias)
+    if "simplificada" in tm:
+        a2 = MEM.gerar(p, adot, der, par, perfil, itens, total, analisadas, esc_mem, por_id, figs, motor, pasta,
+                       so_triagem or not motor, log, extras=extras, linhas_rank=linhas, familias=familias,
+                       nome_memoria="memoria_simplificada", simplificada=True)
+        if not arqs:
+            arqs = a2
+        else:
+            arqs.update({k + "_simplificada": v for k, v in a2.items() if k != "triagem"})
     resumo = montar_resumo(p, programa, itens, total, analisadas, esc, por_id, arqs, pasta, time.time() - t0)
     gravar_json(pasta / "resumo.json", resumo)
     log(f"\nPronto em {time.time() - t0:.0f} s. Memória: {arqs.get('html')}")

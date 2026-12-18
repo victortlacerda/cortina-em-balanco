@@ -16,6 +16,8 @@ Legenda: [x] feito · [ ] a fazer · **prioridade** em negrito.
 
 - [x] Gráficos de empuxo, esforços, forças na estaca, deslocamento/recalque e critérios × parâmetro (18/12/2026).
 
+- [x] Memória simplificada e modo solução única, com aba Otimizador separada (18/12/2026).
+
 ## Próximo
 - [ ] **Comparar o exemplo com o app "cortina-muro"** (dados e resultados a combinar com o Victor).
 - [ ] **Primeira rodada real no PLAXIS 2D** com o exemplo: placa por metro, interfaces, fases de escavação,

@@ -193,7 +193,7 @@ class MotorSlide:
     def abrir(self, p, log):
         self.aslide = p["slide_aslide"]
         if not str(self.aslide).endswith(".py") and not Path(self.aslide).exists():
-            raise RuntimeError(f"Não achei o motor do Slide: {self.aslide} (ajuste na seção 12)")
+            raise RuntimeError(f"Não achei o motor do Slide: {self.aslide} (ajuste na seção 10)")
         log(f"Motor do Slide: {self.aslide}")
 
     def fechar(self):

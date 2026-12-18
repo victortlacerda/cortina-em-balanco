@@ -24,6 +24,8 @@ from .entrada import CHAVES_VARIAR
 
 def ident(alt):
     d = {k: alt.get(k) for k in CHAVES_VARIAR}
+    if alt.get("ficha_fixa"):
+        d["ficha_fixa"] = alt["ficha_fixa"]
     if alt.get("M_prog"):
         d["M_prog"] = round(alt["M_prog"], 1)
     txt = json.dumps(d, sort_keys=True)
@@ -46,6 +48,7 @@ def triagem(perfil, grade, par, log=print):
     descartes = {}
     for valores in itertools.product(*[grade[k] for k in CHAVES_VARIAR]):
         alt = dict(zip(CHAVES_VARIAR, valores))
+        alt.update({k: v[0] for k, v in grade.items() if k not in CHAVES_VARIAR and v and v[0]})
         alt["viga_topo"] = int(alt["viga_topo"])
         total += 1
         M.DESCARTE["motivo"] = None

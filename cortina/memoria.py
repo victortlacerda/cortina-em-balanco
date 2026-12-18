@@ -41,7 +41,10 @@ REF_PROGRAMA = {
     "slide": ["ROCSCIENCE. **Slide**: 2D limit equilibrium slope stability analysis. Version 6.0. Toronto: Rocscience, 2010."],
 }
 NOMES_ESC = {"melhor_reprovada": "Melhor entre as reprovadas (NÃO aprovada)", "mais_economica": "Mais econômica",
-             "equilibrada": "Equilibrada", "mais_conservadora": "Mais conservadora"}
+             "equilibrada": "Equilibrada", "mais_conservadora": "Mais conservadora",
+             "solucao_unica": "Solução avaliada", "solucao_unica_2": "Solução avaliada (outra opção de viga)"}
+PRINTS_PRINCIPAIS = ("slide_tela_modelo", "slide_tela_resultado", "slide_superficie", "slide_fs_metodos", "plaxis_modelo",
+                     "plaxis_deslocamento_momento_fases", "plaxis_recalque", "plaxis_curva_msf")
 br = E.br
 
 
@@ -69,7 +72,7 @@ def secao_entradas(doc, p, programa):
     def sub(titulo):
         nonlocal n
         n += 1
-        t = titulo.split(". ", 1)[1] if titulo[:1].isdigit() else titulo
+        t = re.sub(r"^O?\d+\.\s*", "", titulo)
         doc.h(2, f"2.{n} {t}")
     for gid, titulo, texto in E.GRUPOS:
         if gid in ("plaxis", "slide") and gid != programa:
@@ -235,8 +238,8 @@ def secao_tensoes(doc, perfil, p, r0=None):
               f"**{br(r0['Pa_H'], 1)} kN/m**.")
 
 
-def tabela_analisadas(doc, analisadas, por_id, p, motor):
-    doc.h(1, f"6. Alternativas calculadas no {motor.rotulo if motor else 'programa'}: fator de segurança e deslocamento")
+def tabela_analisadas(doc, analisadas, por_id, p, motor, num=6):
+    doc.h(1, f"{num}. Alternativas calculadas no {motor.rotulo if motor else 'programa'}: fator de segurança e deslocamento")
     if not analisadas:
         doc.p("Nenhuma alternativa foi levada ao programa (só triagem). O deslocamento abaixo é a estimativa da viga sobre "
               f"apoio elástico; o fator de segurança global sai do {motor.rotulo if motor else 'programa'}.")
@@ -382,10 +385,14 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
     doc.p(f"O programa testa fichas de 0,01 em 0,01 m (integração pelos trapézios a cada 0,01 m). Resultado: "
           f"**D_min = {br(r['Dmin'], 2)} m**, ponto de rotação O a **z_O = {br(r['z_O'], 2)} m** "
           f"({br(r['zO_H'], 2)} m abaixo do fundo), contra-empuxo abaixo de O R = {br(r['R_contra'], 1)} kN/m.")
-    doc.eq(f"D = \\max(D_{{min}};\\ D_{{min,proj}}) + \\text{{folga}} = \\max({L(r['Dmin'])};\\ {L(p['ficha_min'])}) + "
-           f"{L(alt['folga_ficha'], 1)} \\rightarrow {L(D)}\\ \\text{{m}}")
-    doc.p(f"Ficha adotada = **{br(D)} m** (arredondada para cima a cada {br(p['passo_ficha'])} m). Margem da ficha "
-          f"D / D_min = {br(r['margens']['ficha'], 2)}.")
+    if alt.get("ficha_fixa"):
+        doc.p(f"Ficha **informada pelo usuário: {br(D)} m** (solução única). Margem da ficha D / D_min = "
+              f"{br(r['margens']['ficha'], 2)}" + (" — **menor que a mínima do método completo**." if D < r["Dmin"] else "."))
+    else:
+        doc.eq(f"D = \\max(D_{{min}};\\ D_{{min,proj}}) + \\text{{folga}} = \\max({L(r['Dmin'])};\\ {L(p['ficha_min'])}) + "
+               f"{L(alt['folga_ficha'], 1)} \\rightarrow {L(D)}\\ \\text{{m}}")
+        doc.p(f"Ficha adotada = **{br(D)} m** (arredondada para cima a cada {br(p['passo_ficha'])} m). Margem da ficha "
+              f"D / D_min = {br(r['margens']['ficha'], 2)}.")
     doc.tab(["z (m)", "σ'a atrás", "σ'p frente", "σ'p atrás", "σ'a frente", "Δu", "p líquida", "V (kN/m)", "M (kN·m/m)"],
             _pressoes_tab(r, H), "Pressões em kPa, na ficha mínima. Pontos notáveis do diagrama (cálculo a cada 0,01 m).")
     fig("diagramas")
@@ -448,6 +455,25 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
     if not res_prog:
         doc.p("Esta alternativa não foi calculada no programa (só triagem).")
     for h in res_prog:
+        _verificacoes(doc, h, p)
+        fp = figuras_caso(pasta, programa, h, p, log)
+        if fp:
+            doc.p(f"Modelo, fases e resultados do caso {h['id']} no {'PLAXIS 2D' if programa == 'plaxis' else 'Slide'}:")
+            for arq, leg, fonte in fp:
+                doc.img(arq, leg, fonte)
+    fig("deslocamento_momento")
+    doc.h(2, f"{num}.6 Custo por metro de cortina")
+    _custo(doc, r, alt, par)
+
+
+def _custo(doc, r, alt, par):
+    comp = MAN.composicao(r, alt, par)
+    doc.tab(["Item", "Quantidade", "Unidade", "Preço (R$)", "Subtotal (R$/m)"],
+            [[c[0], br(c[1], 3), c[2], br(c[3], 2), br(c[4], 2)] for c in comp] +
+            [["**Total**", "", "", "", f"**{br(sum(c[4] for c in comp), 2)}**"]])
+
+
+def _verificacoes(doc, h, p):
         v, res = h["v"], h["res"]
         doc.p(f"**{h['id']}**:")
         linhas = [["Fator de segurança global", br(v["FS"], 3), f"≥ {br(p['FS_min'])}",
@@ -466,17 +492,6 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
         doc.tab(["Verificação", "Valor", "Limite", "Situação"], linhas)
         for a in v.get("avisos") or []:
             doc.p("Aviso: " + a)
-        fp = figuras_caso(pasta, programa, h, p, log)
-        if fp:
-            doc.p(f"Modelo, fases e resultados do caso {h['id']} no {'PLAXIS 2D' if programa == 'plaxis' else 'Slide'}:")
-            for arq, leg, fonte in fp:
-                doc.img(arq, leg, fonte)
-    fig("deslocamento_momento")
-    doc.h(2, f"{num}.6 Custo por metro de cortina")
-    comp = MAN.composicao(r, alt, par)
-    doc.tab(["Item", "Quantidade", "Unidade", "Preço (R$)", "Subtotal (R$/m)"],
-            [[c[0], br(c[1], 3), c[2], br(c[3], 2), br(c[4], 2)] for c in comp] +
-            [["**Total**", "", "", "", f"**{br(sum(c[4] for c in comp), 2)}**"]])
 
 
 def quadro_decisao(doc, num, esc, extras, familias, linhas_rank, por_id, analisadas, rot):
@@ -524,20 +539,30 @@ def quadro_decisao(doc, num, esc, extras, familias, linhas_rank, por_id, analisa
 
 
 def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs, motor, pasta, so_triagem, log=print,
-          extras=None, linhas_rank=None, familias=None, nome_memoria="memoria"):
+          extras=None, linhas_rank=None, familias=None, nome_memoria="memoria", simplificada=False):
     programa = motor.nome if motor else p.get("programa", "")
     rot = motor.rotulo if motor else "programa"
+    unica = p.get("modo") == E.MODO_UNICA
     meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
              "novembro", "dezembro"]
     t = time.localtime()
-    doc = DOC.Documento(f"Memória de cálculo: {p['nome']}",
+    doc = DOC.Documento(f"Memória de cálculo{' simplificada' if simplificada else ''}: {p['nome']}",
                         f"Cortina em balanço, {rot}",
                         meta={"empresa": p.get("empresa") or "", "autor": p.get("responsavel") or "",
                               "obra": p.get("obra") or "", "local": p.get("cidade") or "",
                               "data": f"{meses[t.tm_mon - 1]} de {t.tm_year}",
-                              "natureza": f"Memória de cálculo de cortina de estacas em balanço (sem tirantes): dimensionamento, "
-                                          f"verificação no {rot} e escolha da alternativa. Gerada em "
+                              "natureza": f"Memória de cálculo{' simplificada' if simplificada else ''} de cortina de estacas em "
+                                          f"balanço (sem tirantes): dimensionamento, verificação no {rot}"
+                                          + (" da solução informada pelo usuário" if unica else " e escolha da alternativa")
+                                          + ". Gerada em "
                                           f"{time.strftime('%d/%m/%Y %H:%M')}."})
+    if simplificada:
+        _simplificada(doc, p, par, itens, analisadas, esc, por_id, figs, motor, pasta, programa, rot, unica, log)
+        return _salvar(doc, p, pasta, nome_memoria, programa, motor, log)
+    if unica:
+        _completa_unica(doc, p, adot, der, par, perfil, itens, analisadas, esc, por_id, figs, motor, pasta, programa,
+                        rot, log)
+        return _salvar(doc, p, pasta, nome_memoria, programa, motor, log)
     doc.h(1, "1. Objetivo e método")
     doc.p(f"Estudar alternativas de cortina de estacas em balanço (sem tirantes) para escavação de H = {br(p['H'])} m e escolher a mais "
           f"econômica, a equilibrada e a mais conservadora entre as aprovadas. Combinações estudadas: **{total}**; "
@@ -641,6 +666,11 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
         res_prog = [h for h in analisadas if h["id_alt"] == esc[chave]]
         passo_a_passo(doc, num, NOMES_ESC[chave], item, p, par, perfil, res_prog, figs.get(chave), pasta, programa, log)
         num += 1
+    _limitacoes(doc, num, programa, motor)
+    return _salvar(doc, p, pasta, nome_memoria, programa, motor, log)
+
+
+def _limitacoes(doc, num, programa, motor):
     doc.h(1, f"{num}. Limitações")
     doc.lista(["Os parâmetros do solo e os preços são do usuário; a memória mostra de onde saiu cada número adotado.",
                "A viga sobre apoio elástico analisa só a situação final; serve para comparar alternativas e para dar a "
@@ -654,6 +684,9 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
               + (["Itens do PLAXIS marcados [não testado] no código registram em modelo_info.json a grafia da API "
                   "usada: confira o modelo salvo (.p2dx) na primeira rodada."] if programa == "plaxis" else [])
               + (motor.limitacoes if motor else []))
+
+
+def _salvar(doc, p, pasta, nome_memoria, programa, motor, log):
     doc.referencias(sorted(REFERENCIAS + REF_PROGRAMA.get(programa, []), key=lambda r: re.sub(r"\d+", lambda m: m.group(0).zfill(6), r.replace("*", ""))))
     pm = pasta / nome_memoria
     pm.mkdir(parents=True, exist_ok=True)
@@ -675,3 +708,193 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
     except Exception as e:  # noqa: BLE001
         log(f"  Word falhou: {e}")
     return arqs
+
+
+def _criterios_txt(p, motor):
+    rec = (f"recalque ≤ {br(p['recalque_max_mm'], 0)} mm; " if p.get("recalque_max_mm") and motor and motor.nome == "plaxis"
+           else "")
+    return (f"Critérios: FS ≥ {br(p['FS_min'])}; δ/H ≤ {br(p['delta_H_max_pct'])} %; {rec}M_d = γf · M ≤ M_Rd da "
+            f"armadura (γf = {br(p['gamma_f'])}).")
+
+
+def _graficos_parametro(doc, itens, analisadas, por_id, p, pasta, rot, log):
+    from . import graficos as GR
+    try:
+        gs = GR.sensibilidade_triagem(itens, pasta / "figuras")
+    except Exception as e:  # noqa: BLE001
+        log(f"  gráficos da triagem falharam: {type(e).__name__}: {e}")
+        gs = []
+    try:
+        gp = GR.sensibilidade_programa(analisadas, por_id, p, pasta / "figuras" / "programa_criterios_x_parametro.png", rot)
+    except Exception as e:  # noqa: BLE001
+        log(f"  gráfico FS × parâmetro falhou: {type(e).__name__}: {e}")
+        gp = None
+    for arq, leg in gs:
+        doc.img(arq, leg, "elaborada pelo programa (cálculo manual e viga sobre apoio elástico)")
+    if gp:
+        doc.img(gp, f"FS, deslocamento e M_d/M_Rd das alternativas calculadas no {rot} em função do diâmetro, do "
+                    "espaçamento e da ficha.", f"elaborada pelo programa com os resultados do {rot}")
+
+
+def _ordem_escolhas(esc):
+    base = ["solucao_unica", "solucao_unica_2", "mais_economica", "equilibrada", "mais_conservadora", "melhor_reprovada"]
+    ks = [k for k in base if k in esc] + [k for k in esc if k.startswith("escolhida:")]
+    vistos, out = set(), []
+    for k in ks:
+        if esc[k] not in vistos:
+            vistos.add(esc[k])
+            out.append(k)
+    return out
+
+
+def _principal(analisadas, i):
+    hs = [h for h in analisadas if h["id_alt"] == i]
+    return next((h for h in hs if h.get("principal", True)), hs[0] if hs else None), hs
+
+
+def _calculos_principais(doc, item, p, par):
+    alt, r = item["alt"], item["manual"]
+    w = item.get("viga") or r.get("viga") or {}
+    arm = r["armadura"]
+    s = alt["s"]
+    linhas = [
+        ["Ficha mínima pelo método completo D_min", f"{br(r['Dmin'], 2)} m",
+         f"ΣF = 0 e momento em torno da ponta ≤ 0, passivo / FS_p = {br(r['FS_p'])}"],
+        ["Ficha adotada D", f"{br(r['D'], 2)} m",
+         "informada pelo usuário" if alt.get("ficha_fixa") else
+         f"máx(D_min; {br(p['ficha_min'])}) + folga {br(alt['folga_ficha'], 1)}, arredondada a {br(p['passo_ficha'])} m"],
+        ["Comprimento da estaca H + D", f"{br(r['H'] + r['D'], 2)} m", ""],
+        ["Ponto de rotação z_O", f"{br(r['z_O'], 2)} m", f"{br(r['zO_H'], 2)} m abaixo do fundo"],
+        ["Empuxo ativo + água até o fundo P_a(H)", f"{br(r['Pa_H'], 1)} kN/m", "∫(σ'a + Δu) dz de 0 a H"],
+        ["Momento máximo (método completo)", f"{br(r['M_max_m'], 1)} kN·m/m", f"a z = {br(r['z_M_max'], 2)} m (V = 0)"],
+        ["Cortante máximo (método completo)", f"{br(r['V_max_m'], 1)} kN/m", ""],
+        ["Momento por estaca (método completo)", f"{br(r['M_manual'], 1)} kN·m", f"{br(r['M_max_m'], 1)} · s = {br(s, 2)} m"]]
+    if w:
+        linhas += [["Deslocamento máximo (viga sobre apoio elástico)", f"{br(w['u_max_mm'], 1)} mm",
+                    f"δ/H = {br(w['delta_H_pct'], 3)} %"],
+                   ["Momento por estaca (viga sobre apoio elástico)", f"{br(w['M_max_estaca'], 1)} kN·m",
+                    "molas de Schmitt (1995), K0 de Jáky (1944)"]]
+    linhas += [
+        ["Momento característico M_k", f"{br(r['M_k'], 1)} kN·m", r["M_k_origem"]],
+        ["Momento de cálculo M_d", f"{br(arm['M_d'], 1)} kN·m", f"γf · M_k = {br(p['gamma_f'])} · {br(r['M_k'], 1)}"],
+        ["Armadura longitudinal", f"{arm['n']} φ {br(arm['phi'], 1)} mm",
+         f"A_s = {br(arm['As_cm2'], 2)} cm², ρ = {br(arm['rho_pct'], 2)} % (NBR 6118)"],
+        ["Momento resistente M_Rd", f"{br(arm['M_Rd'], 1)} kN·m",
+         f"M_d / M_Rd = {br(arm['M_d'] / arm['M_Rd'], 2) if arm['M_Rd'] else '—'}"],
+        ["Custo por metro de cortina", f"R$ {br(r['custo']['total'], 0)}/m", "preços da aba Otimizador"]]
+    doc.tab(["Grandeza", "Valor", "Conta ou origem"], linhas)
+    for m in r.get("motivos") or []:
+        doc.p("Alerta do cálculo manual: " + m)
+
+
+def _figs_principais(doc, figs, chaves):
+    for chave in chaves:
+        for a, leg in figs or []:
+            if chave in Path(a).name:
+                doc.img(a, leg, "elaborada pelo programa")
+                break
+
+
+def _simplificada(doc, p, par, itens, analisadas, esc, por_id, figs, motor, pasta, programa, rot, unica, log):
+    doc.h(1, "1. Objetivo")
+    doc.p("Memória de cálculo simplificada: dados de entrada, cálculos principais, resultados, gráficos e prints "
+          "principais do programa. O passo a passo de cada conta está na memória completa.")
+    if unica:
+        doc.p(f"Verificação da solução de cortina em balanço informada pelo usuário para escavação de H = {br(p['H'])} m, "
+              f"no {rot}, sem otimização (o programa não troca diâmetro, espaçamento, ficha nem armadura).")
+    else:
+        doc.p(f"Estudo de alternativas de cortina em balanço para escavação de H = {br(p['H'])} m: {len(itens)} "
+              f"alternativas fecham no cálculo manual e {len({h['id_alt'] for h in analisadas})} foram calculadas no {rot}.")
+    if p.get("obs"):
+        doc.p("Observações do usuário: " + p["obs"])
+    secao_entradas(doc, p, programa)
+    doc.h(1, "3. Resultados")
+    doc.p(_criterios_txt(p, motor))
+    ordem = _ordem_escolhas(esc)
+    rows = []
+    for k in ordem:
+        i = esc[k]
+        x = por_id.get(i)
+        if not x:
+            continue
+        r, arm = x["manual"], x["manual"]["armadura"]
+        h, hs = _principal(analisadas, i)
+        w = x.get("viga") or {}
+        fs = [y["v"]["FS"] for y in hs if y["v"].get("FS")]
+        if h:
+            v = h["v"]
+            dlt = f"{br(v['delta_H_pct'], 3)} ({'programa' if v['delta_fonte'] == 'programa' else 'viga'})"
+            md = br(v["M_d"] / v["M_Rd"], 2) if v.get("M_d") and v.get("M_Rd") else "—"
+            rec = br(v.get("recalque_mm"), 1) if v.get("recalque_mm") is not None else "—"
+            sit = "aprovada" if v["aprovado"] else "reprovada: " + ", ".join(v["motivos"])
+        else:
+            dlt = f"{br(w.get('delta_H_pct'), 3)} (viga)"
+            md = br(arm["M_d"] / arm["M_Rd"], 2) if arm["M_Rd"] else "—"
+            rec, sit = "—", "só cálculo manual" + ("; " + "; ".join(r["motivos"]) if r.get("motivos") else "")
+        rows.append([NOMES_ESC.get(k, k), i, br(x["alt"]["D"], 2), br(x["alt"]["s"], 2), br(r["D"], 2),
+                     br(r["custo"]["total"], 0), br(min(fs), 3) if fs else "—", dlt, md, rec, sit])
+    doc.tab(["Solução", "Caso", "D (m)", "s (m)", "Ficha (m)", "Custo (R$/m)", "FS", "δ/H (%)", "M_d/M_Rd",
+             "Recalque (mm)", "Situação"], rows)
+    if not unica and analisadas:
+        doc.h(2, f"Todas as alternativas calculadas no {rot}")
+        doc.tab(["Caso", "Custo (R$/m)", "FS", "δ/H (%)", "M_d (kN·m)", "M_Rd (kN·m)", "Situação"],
+                [[h["id"], br(h["custo"], 0), br(h["v"]["FS"], 3), br(h["v"]["delta_H_pct"], 3), br(h["v"].get("M_d"), 0),
+                  br(h["v"].get("M_Rd"), 0), "aprovada" if h["v"]["aprovado"] else "reprovada: " + ", ".join(h["v"]["motivos"])]
+                 for h in analisadas])
+    if not unica:
+        doc.h(2, "Gráficos: resultados × parâmetro variado")
+        _graficos_parametro(doc, itens, analisadas, por_id, p, pasta, rot, log)
+    num = 4
+    for k in ordem:
+        i = esc[k]
+        x = por_id.get(i)
+        if not x:
+            continue
+        doc.h(1, f"{num}. {NOMES_ESC.get(k, k)}: {i}")
+        doc.p(x["descricao"])
+        doc.h(2, f"{num}.1 Cálculos principais")
+        _calculos_principais(doc, x, p, par)
+        _figs_principais(doc, figs.get(k), ["_corte", "diagramas", "empuxos", "deslocamento_momento", "forcas_estaca",
+                                            "_secao"])
+        doc.h(2, f"{num}.2 Resultado no {rot}")
+        _, hs = _principal(analisadas, i)
+        if not hs:
+            doc.p(f"Não calculada no {rot} (só cálculo manual).")
+        for h in hs:
+            _verificacoes(doc, h, p)
+            fp = figuras_caso(pasta, programa, h, p, log)
+            nomes = [Path(a).name for a, _, _ in fp]
+            for a, leg, fonte in fp:
+                n = Path(a).name
+                if not n.startswith(PRINTS_PRINCIPAIS):
+                    continue
+                if n.startswith("slide_superficie") and n.replace("superficie", "tela_resultado") in nomes:
+                    continue      # já tem o print do SlideInterpret da mesma busca
+                doc.img(a, leg, fonte)
+        num += 1
+
+
+def _completa_unica(doc, p, adot, der, par, perfil, itens, analisadas, esc, por_id, figs, motor, pasta, programa, rot, log):
+    doc.h(1, "1. Objetivo e método")
+    doc.p(f"Verificar a solução de cortina de estacas em balanço (sem tirantes) informada pelo usuário para escavação de "
+          f"H = {br(p['H'])} m. Modo solução única: sem otimização, o programa não troca diâmetro, espaçamento, ficha nem "
+          "armadura; mostra se a solução passa nos critérios e por quê.")
+    doc.lista(["Cálculo manual: ficha mínima e esforços pelo método completo, deslocamento pela viga sobre apoio "
+               "elástico e armadura pela NBR 6118 (seções 3 e 4 e o passo a passo).",
+               f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta rodada (só cálculo manual).")])
+    if p.get("obs"):
+        doc.p("Observações do usuário: " + p["obs"])
+    secao_entradas(doc, p, programa)
+    secao_adotados(doc, adot, motor, p, der)
+    r0 = next((x["manual"] for x in itens if x.get("manual")), None)
+    secao_tensoes(doc, perfil, p, r0)
+    tabela_analisadas(doc, analisadas, por_id, p, motor, num=5)
+    num = 6
+    for k in _ordem_escolhas(esc):
+        item = por_id.get(esc[k])
+        if not item:
+            continue
+        res_prog = [h for h in analisadas if h["id_alt"] == esc[k]]
+        passo_a_passo(doc, num, NOMES_ESC[k], item, p, par, perfil, res_prog, figs.get(k), pasta, programa, log)
+        num += 1
+    _limitacoes(doc, num, programa, motor)

@@ -125,12 +125,29 @@ function montarFormulario(proj) {
     if (g.id === "solo") corpo.append(tabelaCamadas(proj.camadas || []));
     else if (g.id === "sondagem") corpo.append(tabelaSondagem(proj.sondagem || []));
     for (const c of ESQ.campos.filter((c) => c.g === g.id)) corpo.append(campoHTML(c, proj[c.k] ?? c.padrao));
-    const det = el("details", { class: "grupo", "data-g": g.id }, el("summary", {}, g.titulo), corpo);
+    const det = el("details", { class: "grupo", "data-g": g.id, "data-aba": g.aba || "entradas" }, el("summary", {}, g.titulo), corpo);
     if (i < 11) det.open = true;
     det.addEventListener("toggle", () => { if (det.open) { grupoAtivo = g.id; desenhar(); } });
     f.append(det);
   });
+  f.prepend(el("p", { class: "nota-otim", id: "nota-otim", hidden: true },
+    "Modo solução única: o otimizador não é usado. Aqui só valem os preços unitários (custo informativo). Para estudar "
+    + "várias alternativas, troque o 'Modo de cálculo' na seção 1 da aba Entradas."));
   condicionais();
+  mostrarAba(abaAtual);
+}
+
+let abaAtual = "entradas";
+function mostrarAba(aba) {
+  abaAtual = aba;
+  document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === aba));
+  document.querySelectorAll("#formulario > details.grupo").forEach((d) => { d.hidden = d.dataset.aba !== aba; });
+  const unica = ($("#f_modo") || {}).value === "solução única (eu monto o modelo)";
+  const nota = $("#nota-otim");
+  if (nota) nota.hidden = !(aba === "otimizador" && unica);
+  document.querySelectorAll('#formulario > details.grupo[data-aba="otimizador"]').forEach((d) => {
+    if (aba === "otimizador" && unica && d.dataset.g !== "precos") d.hidden = true;
+  });
 }
 
 function coletarCamadas() {
@@ -170,6 +187,7 @@ function condicionais() {
 
 function agendar() {
   condicionais();
+  mostrarAba(abaAtual);
   clearTimeout(timer);
   timer = setTimeout(async () => {
     desenhar();
@@ -191,14 +209,17 @@ const AZUL = "#1566d1", ROSA = "#c2185b", ROSA_CL = "#f8d7e3", LAR = "#e07b00", 
 
 function exemplo(p) {
   const H = num(p.H, 4);
-  const De = listaNum(p.v_D)[0] || 0.6, se = listaNum(p.v_s)[0] || Math.max(De, 1.0);
+  const unica = p.modo === "solução única (eu monto o modelo)";
+  const De = unica ? num(p.u_D, 0.6) : (listaNum(p.v_D)[0] || 0.6);
+  const se = unica ? num(p.u_s, 1.0) : (listaNum(p.v_s)[0] || Math.max(De, 1.0));
   const cams = coletarCamadas();
   let phi = 0;
   for (let k = 0; k < 100; k++) { const z = (k + 0.5) * H / 100; let acc = 0, ph = 30;
     for (const c of cams) { acc += num(c.espessura, 1); if (z < acc) { ph = num(c.phi, 30); break; } ph = num(c.phi, 30); }
     phi += ph / 100; }
   const comViga = p.viga_topo === "com viga" || (p.viga_topo || "").startsWith("comparar");
-  return { H, D: num(p.ficha_min, 2), De, s: se, phi, comViga, cams };
+  const fu = unica ? num(p.u_ficha, 0) : 0;
+  return { H, D: fu > 0 ? fu : num(p.ficha_min, 2), De, s: se, phi, comViga, cams, unica, fichaUsuario: fu > 0 };
 }
 
 function desenhar() {
@@ -216,8 +237,10 @@ function desenhar() {
     variar: "Exemplo com o primeiro valor de cada lista. O programa testa todas as combinações.",
     empuxo: "Em destaque: ficha (trecho da estaca abaixo do fundo), passivo na frente e contra-empuxo atrás, abaixo do ponto de rotação O.",
   };
-  $("#legenda-croqui").textContent = (txt[grupoAtivo] || "") +
-    " Exemplo: 1.º diâmetro e 1.º espaçamento das listas da seção 9; ficha mínima do projeto (a ficha de cálculo sai do método completo).";
+  const pp = coletar();
+  $("#legenda-croqui").textContent = (txt[grupoAtivo] || "") + (pp.modo === "solução única (eu monto o modelo)"
+    ? " Solução única: D, s e ficha informados (ficha 0 = desenhada com a ficha mínima do projeto; a de cálculo sai do método completo)."
+    : " Exemplo: 1.º diâmetro e 1.º espaçamento das listas da aba Otimizador; ficha mínima do projeto (a ficha de cálculo sai do método completo).");
 }
 
 function corteSVG(p, ex) {
@@ -405,16 +428,27 @@ function mostrarResultado(rs) {
   d.append(el("p", {}, `${rs.combinacoes} combinações; ${rs.fecham} fecham no cálculo manual; ` +
     `${rs.analisadas.length} caso(s) na tabela abaixo. Tempo: ${rs.segundos} s.`));
   const links = el("p", { class: "links" });
-  const nomes = { html: "Memória (HTML)", pdf: "Memória (PDF)", docx: "Memória (Word)", triagem: "Triagem (CSV)" };
+  const nomes = { html: "Memória (HTML)", pdf: "Memória (PDF)", docx: "Memória (Word)", triagem: "Triagem (CSV)",
+    html_simplificada: "Memória simplificada (HTML)", pdf_simplificada: "Memória simplificada (PDF)",
+    docx_simplificada: "Memória simplificada (Word)" };
   for (const [k, v] of Object.entries(rs.arquivos || {})) links.append(el("a", { href: "/" + v, target: "_blank" },
     (nomes[k.split(" ")[0]] || k.split(" ")[0]) + (k.includes(" (memoria_") ? " " + k.split(" (memoria_")[1].replace(")", "") : "")));
   links.append(el("button", { class: "sec peq", onclick: () => api("/api/abrir_pasta", { pasta: rs.pasta }) }, "Abrir a pasta"));
   d.append(links);
   const esc = el("div", { class: "escolhas" });
-  const tit = { mais_economica: "Mais econômica", equilibrada: "Equilibrada", mais_conservadora: "Mais conservadora" };
+  const unicaR = Object.keys(rs.escolhas || {}).some((k) => k.startsWith("solucao_unica"));
+  const tit = unicaR ? { solucao_unica: "Solução avaliada", solucao_unica_2: "Solução avaliada (outra viga)" }
+    : { mais_economica: "Mais econômica", equilibrada: "Equilibrada", mais_conservadora: "Mais conservadora" };
   for (const k of Object.keys(tit)) {
     const e = rs.escolhas[k];
-    esc.append(el("div", { class: "cartao" }, el("h3", {}, tit[k]), e ? el("div", {}, el("b", {}, e.id), el("div", {}, e.descricao))
+    if (unicaR && !e) continue;
+    let sit = null;
+    if (unicaR && e) {
+      const a = (rs.analisadas || []).find((x) => x.id_alt === e.id);
+      sit = a ? el("div", { class: a.aprovado ? "ok" : "nok" }, a.aprovado ? `APROVADA (FS = ${a.FS})`
+        : "REPROVADA: " + (a.motivos || []).join(", ")) : el("div", {}, "só cálculo manual");
+    }
+    esc.append(el("div", { class: "cartao" }, el("h3", {}, tit[k]), e ? el("div", {}, el("b", {}, e.id), el("div", {}, e.descricao), sit)
       : el("div", { class: "nok" }, "nenhuma aprovada")));
   }
   d.append(esc);
@@ -483,6 +517,7 @@ async function iniciar() {
     const r = await api("/api/salvar", coletar());
     alert(r.ok ? `Projeto salvo em ${r.arquivo}` : "Não foi possível salvar.");
   });
+  document.querySelectorAll(".abas button").forEach((b) => b.addEventListener("click", () => mostrarAba(b.dataset.aba)));
   $("#bt-triagem").addEventListener("click", () => rodar(true));
   $("#bt-rodar").addEventListener("click", () => rodar(false));
   $("#bt-memoria-alts").addEventListener("click", () => {

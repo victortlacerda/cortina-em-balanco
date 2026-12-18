@@ -33,7 +33,8 @@ GRUPOS = [
     ("agua", "5. Nível d'água", "Profundidade do NA atrás da cortina. No lado escavado o NA fica rebaixado no fundo da escavação."),
     ("estaca", "6. Estacas e viga de coroamento",
      "Estacões espaçados que formam a cortina em balanço (engastada só pela ficha, sem tirantes nem estroncas). O "
-     "diâmetro e o espaçamento são estudados como alternativas na seção 9."),
+     "diâmetro e o espaçamento são os da solução a avaliar (modo solução única) ou são estudados como alternativas "
+     "na aba Otimizador."),
     ("empuxo", "7. Empuxo e ficha",
      "Cálculo manual da ficha e do momento pelo método completo da cortina em balanço (rotação em torno de um ponto "
      "acima da ponta, com contra-empuxo abaixo dele)."),
@@ -41,15 +42,21 @@ GRUPOS = [
      "A armadura longitudinal de cada alternativa é dimensionada pelo programa à flexão simples (seção circular, "
      "ELU da NBR 6118) para o maior momento entre o cálculo manual, a viga sobre apoio elástico e o programa de "
      "cálculo. Confira os coeficientes e taxas abaixo para o tipo de estaca (NBR 6122)."),
-    ("variar", "9. Alternativas a estudar",
-     "Cada combinação destas listas vira uma alternativa de cortina, dimensionada à mão em segundos. As melhores "
-     "(custo x robustez) vão para o programa de cálculo. Escreva os valores separados por vírgula."),
-    ("criterios", "10. Critérios de aceitação", "O que uma alternativa precisa atender no programa de cálculo."),
-    ("precos", "11. Preços unitários (R$)", "Usados só para comparar alternativas. Troque pelos do seu orçamento."),
-    ("plaxis", "12. PLAXIS 2D", "Conexão com o PLAXIS 2D Input (servidor de scripts) e opções do modelo de elementos finitos."),
-    ("slide", "12. Slide", "Motor de cálculo do Slide (aslidew.exe) e opções do equilíbrio limite."),
-    ("contorno", "13. Contorno do modelo", "Tamanho do modelo no programa: até onde vai à frente, atrás e abaixo da cortina."),
+    ("criterios", "9. Critérios de aceitação", "O que a solução precisa atender no programa de cálculo para ser aprovada."),
+    ("plaxis", "10. PLAXIS 2D", "Conexão com o PLAXIS 2D Input (servidor de scripts) e opções do modelo de elementos finitos."),
+    ("slide", "10. Slide", "Motor de cálculo do Slide (aslidew.exe) e opções do equilíbrio limite."),
+    ("contorno", "11. Contorno do modelo", "Tamanho do modelo no programa: até onde vai à frente, atrás e abaixo da cortina."),
+    # aba Otimizador
+    ("variar", "O1. Alternativas a estudar",
+     "Só no modo otimizador. Cada combinação destas listas vira uma alternativa de cortina, dimensionada à mão em "
+     "segundos. As melhores (custo x robustez) vão para o programa de cálculo. Escreva os valores separados por vírgula."),
+    ("selecao", "O2. Seleção e rodadas", "Só no modo otimizador. Quantas alternativas vão para o programa e quantas "
+     "rodadas de correção."),
+    ("precos", "O3. Preços unitários (R$)", "Custo por metro de cortina: compara alternativas no otimizador e aparece "
+     "como informação no modo solução única. Troque pelos do seu orçamento."),
 ]
+ABA_OTIMIZADOR = {"variar", "selecao", "precos"}
+MODO_OTIM, MODO_UNICA = "otimizador (várias alternativas)", "solução única (eu monto o modelo)"
 
 TIPOS_SOLO = {   # Teixeira e Godoy (1996): E = α · K · N_SPT ; K em MPa
     "areia com pedregulho": (3, 1.10), "areia": (3, 0.90), "areia siltosa": (3, 0.70), "areia argilosa": (3, 0.55),
@@ -92,6 +99,15 @@ CAMPOS = [
     C("empresa", "projeto", "Empresa / escritório", "", "", "Opcional. Topo da capa da memória (padrão ABNT).", "txt"),
     C("cidade", "projeto", "Cidade", "", "", "Opcional. Rodapé da capa, com o mês e o ano.", "txt"),
     C("obs", "projeto", "Observações", "", "", "Opcional. Texto livre copiado na memória.", "txt"),
+    C("modo", "projeto", "Modo de cálculo", "", "otimizador (várias alternativas)",
+      "Otimizador: estuda as combinações da aba Otimizador, leva as melhores ao programa e corrige as reprovadas. "
+      "Solução única: você informa D, s, ficha e viga (seções 6 e 7), o programa monta esse modelo, calcula e mostra "
+      "se passa, sem trocar nada.", "opcao",
+      opcoes=["otimizador (várias alternativas)", "solução única (eu monto o modelo)"]),
+    C("tipo_memoria", "projeto", "Memória de cálculo a gerar", "", "completa e simplificada",
+      "Completa: passo a passo de tudo (método, contas, triagem, tabelas). Simplificada: dados de entrada, cálculos "
+      "principais, resultados, gráficos e prints principais do programa.", "opcao",
+      opcoes=["completa", "simplificada", "completa e simplificada"]),
     # 2. geometria
     C("H", "geometria", "Altura de escavação H (última fase do Staged construction no PLAXIS) (geometria do External Boundary no Slide)", "m", 4.0,
       "Desnível entre o terreno atrás da cortina e o fundo da escavação. Cortina em balanço: alturas pequenas a "
@@ -132,6 +148,11 @@ CAMPOS = [
       "1,2 basalto e diabásio; 1,0 granito e gnaisse; 0,9 calcário; 0,7 arenito. Entra no módulo de elasticidade do concreto."),
     C("gamma_concreto", "estaca", "Peso específico do concreto (w da Plate no PLAXIS) (Unit Weight do concreto no Slide)", "kN/m³", 25.0,
       "Peso da estaca (PLAXIS desconta o solo deslocado)."),
+    C("u_D", "estaca", "Diâmetro do estacão D (Plate no PLAXIS) (Micro Pile ou volume de concreto no Slide)", "m", 0.5,
+      "Diâmetro da solução a avaliar.", minimo=0.2, maximo=2.0, se={"modo": ["solução única (eu monto o modelo)"]}),
+    C("u_s", "estaca", "Espaçamento entre eixos s (rigidez por metro da Plate no PLAXIS) (Out-of-Plane Spacing do Micro Pile no Slide)", "m", 1.0,
+      "Distância entre eixos de duas estacas vizinhas (s ≥ D).", minimo=0.2, maximo=5.0,
+      se={"modo": ["solução única (eu monto o modelo)"]}),
     C("vao_livre_max", "estaca", "Vão livre máximo entre estacas (s − D)", "m", 1.0,
       "Distância livre entre duas estacas vizinhas. O solo entre elas precisa se sustentar (arco) ou ser contido por "
       "um fechamento; combinações de diâmetro e espaçamento com vão maior que este são descartadas. 0 = estacas "
@@ -166,6 +187,10 @@ CAMPOS = [
     C("FS_passivo", "empuxo", "FS do empuxo passivo (divide o passivo no cálculo manual)", "", 1.5,
       "O empuxo passivo (na frente, acima do ponto de rotação, e atrás, abaixo dele) é dividido por este fator no "
       "cálculo da ficha e do momento. Bowles (1997) e o USS Steel Sheet Piling Design Manual usam 1,5 a 2,0."),
+    C("u_ficha", "empuxo", "Ficha da solução (comprimento da Plate abaixo do fundo no PLAXIS) (Micro Pile abaixo do fundo no Slide)", "m", 0.0,
+      "Trecho da estaca abaixo do fundo da escavação. Com 0, o programa usa a ficha mínima do método completo "
+      "(arredondada no passo da ficha). Uma ficha menor que a mínima é calculada assim mesmo e aparece como alerta.",
+      minimo=0.0, se={"modo": ["solução única (eu monto o modelo)"]}),
     C("ficha_min", "empuxo", "Ficha mínima", "m", 2.0, "Ficha (trecho da estaca abaixo do fundo) mínima, mesmo que o cálculo peça menos."),
     C("ficha_max", "empuxo", "Ficha máxima", "m", 12.0, "Alternativas que pedem ficha maior são descartadas."),
     C("passo_ficha", "empuxo", "Arredondamento da ficha", "m", 0.5, "A ficha calculada é arredondada para cima neste passo."),
@@ -197,13 +222,13 @@ CAMPOS = [
     # 10. variar
     C("v_D", "variar", "Diâmetro do estacão D (Plate no PLAXIS) (Micro Pile ou volume de concreto no Slide)", "m",
       "0.4, 0.5, 0.6, 0.7, 0.8", "Diâmetros a estudar.", "lista",
-      opcoes=["0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.2"], livre=True),
+      opcoes=["0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.2"], livre=True, se={"modo": ["otimizador (várias alternativas)"]}),
     C("v_s", "variar", "Espaçamento entre eixos das estacas s (rigidez por metro da Plate no PLAXIS) (Out-of-Plane Spacing do Micro Pile no Slide)", "m",
       "0.6, 0.8, 1.0, 1.2", "Distância entre eixos de duas estacas vizinhas. Só valem as combinações com s ≥ D e "
       "s − D ≤ vão livre máximo (seção 6).", "lista",
-      opcoes=["0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.2", "1.5"], livre=True),
+      opcoes=["0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.2", "1.5"], livre=True, se={"modo": ["otimizador (várias alternativas)"]}),
     C("v_folga_ficha", "variar", "Ficha além do mínimo", "m", "0, 0.5", "Folga extra na ficha (robustez).", "lista",
-      opcoes=["0", "0.5", "1", "2"], livre=True),
+      opcoes=["0", "0.5", "1", "2"], livre=True, se={"modo": ["otimizador (várias alternativas)"]}),
     # 11. critérios
     C("FS_min", "criterios", "Fator de segurança global mínimo (ΣMsf da fase Safety no PLAXIS) (Factor of Safety no Slide)", "", 1.5,
       "PLAXIS: redução de c-φ (ΣMsf). Slide: menor FS entre Spencer e GLE/Morgenstern-Price nas superfícies globais."),
@@ -212,19 +237,19 @@ CAMPOS = [
     C("recalque_max_mm", "criterios", "Recalque máximo atrás da cortina (u_y para baixo no PLAXIS)", "mm", 25.0,
       "Recalque do terreno atrás da cortina calculado pelo PLAXIS: só o deslocamento vertical para baixo. O "
       "levantamento (u_y para cima) aparece à parte na memória e não reprova.", prog="plaxis"),
-    C("pareto_max", "criterios", "Máximo de alternativas na rodada 1 (pontos de Pareto)", "", 12,
+    C("pareto_max", "selecao", "Máximo de alternativas na rodada 1 (pontos de Pareto)", "", 12,
       "Na rodada 1 vão para o programa todos os pontos da fronteira de Pareto custo × robustez (mais as escolhas "
-      "obrigatórias: extremos, casos comparados e um por diâmetro), até este limite.", "int"),
-    C("n_software", "criterios", "Alternativas por rodada no programa", "", 6,
-      "Quantas alternativas da triagem vão para o PLAXIS/Slide em cada rodada.", "int"),
-    C("rodadas", "criterios", "Rodadas", "", 2,
+      "obrigatórias: extremos, casos comparados e um por diâmetro), até este limite.", "int", se={"modo": ["otimizador (várias alternativas)"]}),
+    C("n_software", "selecao", "Alternativas por rodada no programa", "", 6,
+      "Quantas alternativas da triagem vão para o PLAXIS/Slide em cada rodada.", "int", se={"modo": ["otimizador (várias alternativas)"]}),
+    C("rodadas", "selecao", "Rodadas", "", 2,
       "Rodada 1: vai para o programa a seleção da triagem. Rodada 2 em diante: cada reprovada volta corrigida "
       "conforme o motivo, com acréscimos calculados. FS: r = FS_mín/FS e a ficha × r. Deslocamento: r = δ/δ_máx, "
       "com uma versão de D × r^(1/4) (EI cresce com D⁴), outra de s / r (EI por metro cresce com 1/s) e outra de "
       "ficha × r. Momento acima do resistente: a armadura é redimensionada com o momento do programa. Valores "
-      "arredondados para cima (D, ficha) ou para baixo (s) no passo do projeto. Com 1, só a seleção inicial.", "int"),
-    C("passo_D_s", "criterios", "Arredondamento de D e s nas correções", "m", 0.05,
-      "Na correção da rodada 2, o diâmetro calculado sobe e o espaçamento desce até o múltiplo deste passo.", minimo=0.01),
+      "arredondados para cima (D, ficha) ou para baixo (s) no passo do projeto. Com 1, só a seleção inicial.", "int", se={"modo": ["otimizador (várias alternativas)"]}),
+    C("passo_D_s", "selecao", "Arredondamento de D e s nas correções", "m", 0.05,
+      "Na correção da rodada 2, o diâmetro calculado sobe e o espaçamento desce até o múltiplo deste passo.", minimo=0.01, se={"modo": ["otimizador (várias alternativas)"]}),
     # 12. preços
     C("pr_estaca_m3", "precos", "Estacão: perfuração e concreto", "R$/m³ de estaca", 1200.0,
       "Por m³ de estaca (π·D²/4 por metro de estaca)."),
@@ -365,7 +390,8 @@ def esquema(programa):
             campos.append(dict(c, rot=so_programa(c["rot"], programa), ajuda=so_programa(c["ajuda"], programa)))
     cols = [x for x in CAMADA_COLUNAS if not (programa == "slide" and x[0] == "Rinter")]
     return {"programa": programa,
-            "grupos": [{"id": g, "titulo": t, "texto": so_programa(x, programa)} for g, t, x in grupos],
+            "grupos": [{"id": g, "titulo": t, "texto": so_programa(x, programa),
+                        "aba": "otimizador" if g in ABA_OTIMIZADOR else "entradas"} for g, t, x in grupos],
             "campos": campos,
             "camada_colunas": [{"k": k, "rot": so_programa(r, programa), "un": u, "tipo": t} for k, r, u, t in cols],
             "tipos_solo": list(TIPOS_SOLO), "padrao": padrao(programa)}
@@ -449,6 +475,8 @@ def normalizar(p):
                 base[c["k"]] = "" if v is None else str(v)
         except (TypeError, ValueError):
             erros.append(f"{c['rot']}: valor inválido ({v!r})")
+    if base.get("modo") == MODO_UNICA and not erros and base["u_s"] < base["u_D"] - 1e-9:
+        erros.append("solução única: o espaçamento s deve ser maior ou igual ao diâmetro D")
     for k, rot in (("v_D", "Diâmetro"), ("v_s", "Espaçamento")):
         if any(isinstance(x, float) and x <= 0 for x in base.get(k) or []):
             erros.append(f"{rot}: valores devem ser > 0")
@@ -682,5 +710,9 @@ def parametros(p):
 def grade(p):
     """Listas a combinar. viga_topo: 0 = sem viga; 1 = com viga."""
     op = p.get("viga_topo", "com viga")
+    vt = [0] if op == "sem viga" else ([1] if op == "com viga" else [0, 1])
+    if p.get("modo") == MODO_UNICA:
+        return {"D": [p["u_D"]], "s": [p["u_s"]], "folga_ficha": [0.0], "viga_topo": vt,
+                "ficha_fixa": [p.get("u_ficha") or 0.0]}
     return {"D": sorted(set(p["v_D"])), "s": sorted(set(p["v_s"])), "folga_ficha": sorted(set(p["v_folga_ficha"])),
             "viga_topo": [0] if op == "sem viga" else ([1] if op == "com viga" else [0, 1])}

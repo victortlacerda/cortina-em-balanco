@@ -14,7 +14,14 @@ entrega:
 - **gráficos**: empuxos, deslocamento, momento, cortante e pressões ao longo da estaca, forças em uma estaca
   (horizontal, momento × M_Rd, normal), recalque (PLAXIS) e resultados × parâmetro variado (custo, δ/H,
   momento e, depois do programa, FS);
-- **memória de cálculo** passo a passo (padrão ABNT) em HTML, PDF e Word, com croquis em escala.
+- **memória de cálculo** passo a passo (padrão ABNT) em HTML, PDF e Word, com croquis em escala, e uma
+  **memória simplificada** (entradas, cálculos principais, resultados, gráficos e prints principais).
+
+Dois modos (campo "Modo de cálculo" na seção 1):
+- **otimizador**: o que está descrito acima; as listas a estudar, a seleção/rodadas e os preços ficam na aba
+  **Otimizador**, separada das entradas;
+- **solução única**: você informa D, s, ficha e viga, o programa monta esse modelo, calcula e diz se passa,
+  sem trocar nada (nem corrigir reprovada).
 
 Adaptado do [cortina-atirantada](https://github.com/victortlacerda/cortina-atirantada) (mesma interface,
 mesmos motores do PLAXIS e do Slide, mesma memória). Histórico em [HISTORICO.md](HISTORICO.md), próximos
@@ -32,7 +39,7 @@ passos em [ROADMAP.md](ROADMAP.md).
    - PLAXIS: clique em "Abrir o PLAXIS com o servidor de scripts" (ou deixe aberto com o servidor ativo).
      A senha do servidor pode ir no campo da página, na variável `PLAXIS_PASSWORD` ou em
      `windows\senha_plaxis.txt` (nunca é gravada no projeto nem no GitHub).
-   - Slide: indique o caminho do `aslidew.exe` do Slide 6.0 no grupo "12. Slide". As telas do modelo são
+   - Slide: indique o caminho do `aslidew.exe` do Slide 6.0 no grupo "10. Slide". As telas do modelo são
      abertas no `C:\Users\User\Desktop\Slide\Slide.exe`.
 5. Resultados em `resultados\<projeto>_<programa>\`: `triagem.csv`, `analisadas.json`, `resumo.json`,
    croquis e `memoria\memoria_de_calculo.{html,pdf,docx}`. Pode interromper: ao rodar de novo continua.
@@ -44,7 +51,9 @@ Linha de comando: `python programa_slide.py --projeto exemplos\exemplo_balanco.j
 
 `exemplos/exemplo_balanco.json`: escavação de 4 m, sobrecarga de 10 kPa, aterro argilo-siltoso (2 m) sobre
 silte arenoso, sem água; estudo de D = 0,4 a 0,8 m e s = 0,6 a 1,2 m, com viga de coroamento. A memória
-gerada no Slide real está em `exemplos/memoria_exemplo_slide/` e os modelos em `exemplos/modelos/`.
+gerada no Slide real está em `exemplos/memoria_exemplo_slide/` (completa e simplificada) e os modelos em
+`exemplos/modelos/`. O mesmo caso no modo solução única (D = 0,50 m a cada 1,20 m, ficha 3,0 m):
+`exemplos/exemplo_balanco_solucao_unica.json`, memórias em `exemplos/memoria_exemplo_slide_solucao_unica/`.
 
 ## Entradas (todas informadas pelo usuário)
 

@@ -46,3 +46,16 @@ Pedido do Victor: gráficos de esforços na triagem e depois dos programas.
   de s (uma por D), da folga e da viga.
 - **Programa × parâmetro**: FS, δ/H, M_d/M_Rd (e recalque no PLAXIS) em função de D, s e ficha.
 - Tela de resultados com a galeria dos gráficos. Testes falsos OK; exemplo refeito no Slide real.
+
+## Memória simplificada e modo solução única (18/12/2026)
+Pedido do Victor: opção de memória simplificada e de rodar sem o otimizador, com o otimizador numa aba separada.
+- Campo **Memória de cálculo a gerar**: completa, simplificada ou as duas (`memoria/` e `memoria_simplificada/`).
+  A simplificada traz entradas, resumo dos resultados, cálculos principais de cada solução (ficha, z_O, empuxo,
+  momentos, deslocamento da viga, M_d, armadura, M_Rd, custo), verificações no programa, croquis, gráficos e os
+  prints principais (telas do Slide, ou modelo, deslocamento/momento por fase, recalque e ΣMsf do PLAXIS).
+- Campo **Modo de cálculo**: otimizador ou **solução única** (D, s e ficha informados nas seções 6 e 7;
+  ficha 0 = mínima do método completo). Sem seleção, ranking nem correção; uma ficha menor que a mínima é
+  calculada e aparece como alerta. Memória completa própria (sem triagem nem quadro de decisão).
+- Interface com abas **Entradas** e **Otimizador** (listas a estudar, seleção e rodadas, preços); painel dos
+  croquis mais largo. Grupos renumerados: 9 critérios, 10 PLAXIS/Slide, 11 contorno; O1–O3 no otimizador.
+- Teste novo `testes/teste_solucao_unica.py`; os outros testes falsos OK; exemplos refeitos no Slide real.
