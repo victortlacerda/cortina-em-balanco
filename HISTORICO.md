@@ -33,3 +33,16 @@ ABNT e dos prints do Slide. Tudo o que não depende de tirante foi aproveitado s
 - Testes: PLAXIS falso, Slide falso e memória de alternativas escolhidas: OK.
 - **Testado no Slide 6.0 real** com o projeto de exemplo `exemplos/exemplo_balanco.json` (H = 4 m).
 - [não testado] no PLAXIS 2D real.
+
+## Gráficos de esforços e de sensibilidade (18/12/2026)
+Pedido do Victor: gráficos de esforços na triagem e depois dos programas.
+- **Empuxos**: σ'a e σ'p dos dois lados (com e sem FS), água líquida e resultantes acumuladas.
+- **Deslocamento, momento, cortante e pressões do solo** ao longo da estaca: viga sobre apoio elástico
+  (agora devolve as pressões finais atrás e na frente), método completo e programa.
+- **Forças em uma estaca**: horizontal (cortante × s), momento × s com o limite M_Rd/γf, força normal
+  (compressão pelo peso próprio e da viga; do PLAXIS quando houver). Sem tirantes, não há tração.
+- PLAXIS: cortante Q e força normal N por fase, além de deslocamento, momento, recalque e ΣMsf.
+- **Triagem × parâmetro**: custo, δ/H, M_k, armadura, M_d/M_Rd e ficha em função de D (uma curva por s),
+  de s (uma por D), da folga e da viga.
+- **Programa × parâmetro**: FS, δ/H, M_d/M_Rd (e recalque no PLAXIS) em função de D, s e ficha.
+- Tela de resultados com a galeria dos gráficos. Testes falsos OK; exemplo refeito no Slide real.

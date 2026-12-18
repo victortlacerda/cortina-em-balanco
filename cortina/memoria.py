@@ -389,6 +389,7 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
     doc.tab(["z (m)", "σ'a atrás", "σ'p frente", "σ'p atrás", "σ'a frente", "Δu", "p líquida", "V (kN/m)", "M (kN·m/m)"],
             _pressoes_tab(r, H), "Pressões em kPa, na ficha mínima. Pontos notáveis do diagrama (cálculo a cada 0,01 m).")
     fig("diagramas")
+    fig("empuxos")
     doc.h(2, f"{num}.3 Esforços na estaca")
     doc.p(f"Momento máximo pelo método completo: **{br(r['M_max_m'], 1)} kN·m/m** a z = {br(r['z_M_max'], 2)} m (onde o "
           f"cortante é nulo); cortante máximo {br(r['V_max_m'], 1)} kN/m. Por estaca: M = {br(r['M_max_m'], 1)} · "
@@ -439,6 +440,10 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
           f"(x/D = {br(arm['x_D'], 2)}), domínio {arm['dominio']}, ε_s = {br(arm['eps_s'], 2)} ‰, "
           f"ε_c = {br(arm['eps_c'], 2)} ‰.")
     fig("secao")
+    fig("forcas_estaca")
+    doc.p("Força normal: sem tirantes nem carga vertical aplicada, a estaca só recebe o peso próprio (e o da viga de "
+          "coroamento), em compressão; não há tração. A flexão foi dimensionada sem a compressão, a favor da segurança. "
+          "Força horizontal na estaca = cortante por metro × s.")
     doc.h(2, f"{num}.5 Resultado do programa e verificações")
     if not res_prog:
         doc.p("Esta alternativa não foi calculada no programa (só triagem).")
@@ -571,7 +576,28 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
                     rows.append([VIGA_TXT[vg], br(De, 2), len(xs), br(b["manual"]["custo"]["total"], 0),
                                  br(b["alt"]["s"], 2), br((b.get("viga") or {}).get("u_max_mm"), 1), b["alt"]["id"]])
         doc.tab(["Topo", "D (m)", "Alternativas", "Menor custo (R$/m)", "s (m)", "δ viga (mm)", "Mais barata"], rows)
+    try:
+        from . import graficos as GR
+        gs = GR.sensibilidade_triagem(itens, pasta / "figuras")
+    except Exception as e:  # noqa: BLE001
+        log(f"  gráficos da triagem falharam: {type(e).__name__}: {e}")
+        gs = []
+    if gs:
+        doc.h(2, "Gráficos da triagem: resultados × parâmetro variado")
+        doc.p("Cada ponto é uma alternativa que fecha no cálculo manual. O FS global não aparece aqui porque sai do "
+              "programa de cálculo (seção 6).")
+        for arq, leg in gs:
+            doc.img(arq, leg, "elaborada pelo programa (cálculo manual e viga sobre apoio elástico)")
     tabela_analisadas(doc, analisadas, por_id, p, motor)
+    try:
+        from . import graficos as GR
+        gp = GR.sensibilidade_programa(analisadas, por_id, p, pasta / "figuras" / "programa_criterios_x_parametro.png", rot)
+    except Exception as e:  # noqa: BLE001
+        log(f"  gráfico FS × parâmetro falhou: {type(e).__name__}: {e}")
+        gp = None
+    if gp:
+        doc.img(gp, f"FS, deslocamento e M_d/M_Rd das alternativas calculadas no {rot} em função do diâmetro, do "
+                    "espaçamento e da ficha.", f"elaborada pelo programa com os resultados do {rot}")
     num = 7
     principais = {k: v for k, v in esc.items() if not k.startswith("familia:")}
     if principais and "melhor_reprovada" not in principais:

@@ -418,6 +418,14 @@ function mostrarResultado(rs) {
       : el("div", { class: "nok" }, "nenhuma aprovada")));
   }
   d.append(esc);
+  if ((rs.graficos || []).length) {
+    const rotG = (n) => n.split("/").pop().replace(".png", "").replace(/_/g, " ")
+      .replace(/^familia /, "melhor com ").replace(/ x /, " × ");
+    const gal = el("div", { class: "galeria" });
+    for (const g of rs.graficos) gal.append(el("figure", {}, el("a", { href: "/" + g, target: "_blank" },
+      el("img", { src: "/" + g, loading: "lazy" })), el("figcaption", {}, rotG(g))));
+    d.append(el("details", { class: "grupo", open: true }, el("summary", {}, `Gráficos (${rs.graficos.length}): esforços, empuxos, deslocamentos e resultados × parâmetro`), gal));
+  }
   const t = el("table", { class: "tab" });
   t.append(el("tr", {}, ...["Caso", "Variante", "Custo (R$/m)", "FS", "δ máx (mm)", "δ/H (%)", "δ calculado por", "M (kN·m/estaca)", "Situação", "Descrição"].map((x) => el("th", {}, x))));
   for (const a of rs.analisadas) {

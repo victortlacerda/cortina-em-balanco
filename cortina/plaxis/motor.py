@@ -146,7 +146,8 @@ def normalizar(res, p):
                                 "T_adm_aco": t["T_adm_aco"], "T_adm_bulbo": t["T_adm_bulbo"]})
     if fin.get("parede"):
         pw = fin["parede"]
-        out["curva"] = {"z": [-y for y in pw["y"]], "u_mm": [-u * 1000 for u in pw["ux"]], "M": pw.get("M")}
+        out["curva"] = {"z": [-y for y in pw["y"]], "u_mm": [-u * 1000 for u in pw["ux"]], "M": pw.get("M"),
+                        "Q": pw.get("Q"), "N": pw.get("N")}
     out["faltou"] = res.get("faltou", [])
     out["avisos"] = []
     if out["faltou"]:

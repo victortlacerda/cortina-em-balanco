@@ -12,11 +12,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 import time
 from pathlib import Path
 
 from . import alternativas as A
 from . import croquis as CR
+from . import graficos as GR
 from . import entrada as E
 from . import memoria as MEM
 from . import manual as M
@@ -432,21 +434,23 @@ def desenhar(p, esc, por_id, analisadas, pasta, log):
             continue
         try:
             d = CR.dados_de_alternativa(p, item, item["descricao"])
-            pref = re.sub(r"[^\w\-]+", "_", chave, flags=re.ASCII).strip("_")
+            pref = re.sub(r"[^\w\-]+", "_", unicodedata.normalize("NFKD", chave).encode("ascii", "ignore").decode(),
+                          flags=re.ASCII).strip("_")
             figs[chave] = CR.desenhar_todos(d, pf, prefixo=pref)
-            curvas = []
-            w = item.get("viga")
-            if w:
-                curvas.append(("viga sobre apoio elástico", w["z"], w["u_mm"], w["M"]))
-            for h in analisadas:
-                c = h["res"].get("curva")
-                if h["id_alt"] == ida and c:
-                    curvas.append((f"{h['variante'] or 'programa'}", c["z"], c["u_mm"], c.get("M")))
-            arq = CR.grafico_viga(curvas, item["manual"]["H"], [], pf / f"{pref}_deslocamento_momento.png",
-                                  "Deslocamento e momento na estaca (por metro de cortina)",
-                                  manual=item["manual"])
-            figs[chave].append((arq, "Deslocamento horizontal e momento fletor ao longo da estaca, por metro de cortina: "
-                                     "método completo (cálculo manual), viga sobre apoio elástico e programa."))
+            curvas_prog = [(h["variante"] or "programa", h["res"]["curva"]) for h in analisadas
+                           if h["id_alt"] == ida and h["res"].get("curva")]
+            for nome, fn, leg in (
+                    ("empuxos", lambda arq: GR.empuxos(item, p, arq),
+                     "Empuxos de Rankine atrás e na frente da cortina e resultantes acumuladas, por metro de cortina."),
+                    ("deslocamento_momento", lambda arq: GR.viga_completa(item, curvas_prog, arq),
+                     "Deslocamento horizontal, momento, cortante e pressões do solo ao longo da estaca, por metro de "
+                     "cortina: viga sobre apoio elástico, método completo e programa de cálculo."),
+                    ("forcas_estaca", lambda arq: GR.esforcos_estaca(item, p, curvas_prog, arq),
+                     "Forças em uma estaca: horizontal (cortante), momento fletor com o limite M_Rd/γf e força normal "
+                     "(compressão pelo peso próprio; do programa quando houver).")):
+                arq = fn(pf / f"{pref}_{nome}.png")
+                if arq:
+                    figs[chave].append((arq, leg))
         except Exception as e:  # noqa: BLE001
             log(f"  croqui de {chave} falhou: {type(e).__name__}: {e}")
     return figs
@@ -477,4 +481,6 @@ def montar_resumo(p, programa, itens, total, analisadas, esc, por_id, arqs, past
     return {"programa": programa, "nome": p["nome"], "pasta": rel(pasta), "combinacoes": total, "fecham": len(itens),
             "analisadas": tab, "escolhas": {k: {"id": v, "descricao": (por_id.get(v) or {}).get("descricao", "")}
                                             for k, v in esc.items()},
-            "arquivos": {k: rel(v) for k, v in arqs.items() if v}, "segundos": round(dt)}
+            "arquivos": {k: rel(v) for k, v in arqs.items() if v}, "segundos": round(dt),
+            "graficos": [rel(x) for x in sorted((pasta / "figuras").glob("*.png"))
+                         if not re.search(r"(vista_frontal|_corte|_secao)\.png$", x.name)]}

@@ -11,6 +11,9 @@ entrega:
 - **fator de segurança e deslocamento de toda alternativa** (FS do programa; deslocamento do PLAXIS ou, no
   Slide e na triagem, de uma viga sobre apoio elástico);
 - ranking: mais econômica, equilibrada e mais conservadora;
+- **gráficos**: empuxos, deslocamento, momento, cortante e pressões ao longo da estaca, forças em uma estaca
+  (horizontal, momento × M_Rd, normal), recalque (PLAXIS) e resultados × parâmetro variado (custo, δ/H,
+  momento e, depois do programa, FS);
 - **memória de cálculo** passo a passo (padrão ABNT) em HTML, PDF e Word, com croquis em escala.
 
 Adaptado do [cortina-atirantada](https://github.com/victortlacerda/cortina-atirantada) (mesma interface,

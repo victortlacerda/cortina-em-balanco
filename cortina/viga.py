@@ -117,7 +117,12 @@ def calcular(perfil, r, alt, par, dz=0.1):
     s = alt["s"]
     # passivo da frente esgotado até a ponta = mecanismo (a viga não acha equilíbrio com folga)
     esgotado = bool(np.all(est_e[frente] > 0))
+    # pressões finais do solo (efetivas, kPa): elástico = σ_h0 ∓ k_h·u; plastificado = limite de Rankine
+    p_atr = np.where(est_r == 0, s0r - kk * u, np.where(est_r < 0, sar, spr))
+    p_fre = np.where(frente, np.where(est_e == 0, s0e + kk * u, np.where(est_e < 0, sae, spe)), 0.0)
     return {"z": [round(float(z), 3) for z in zs], "u_mm": [round(float(x) * 1000, 2) for x in u],
+            "p_atras": [round(float(x), 2) for x in p_atr], "p_frente": [round(float(x), 2) for x in p_fre],
+            "agua": [round(float(x), 2) for x in agua],
             "M": [round(float(x), 2) for x in M], "V": [round(float(x), 2) for x in V],
             "u_max_mm": round(float(abs(u[i_max])) * 1000, 2), "z_u_max": round(float(zs[i_max]), 2),
             "u_topo_mm": round(float(u[0]) * 1000, 2), "u_ponta_mm": round(float(u[-1]) * 1000, 2),

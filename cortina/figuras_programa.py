@@ -165,7 +165,7 @@ def plaxis(caso_dir: Path):
     # 3. resultados por fase
     fases = [f for f in res.get("fases", []) if f.get("parede")]
     if fases:
-        fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 6), sharey=True)
+        fig, (a1, a2, a3, a4) = plt.subplots(1, 4, figsize=(13, 6), sharey=True)
         sel = fases if len(fases) <= 6 else [fases[i] for i in sorted({0, len(fases) // 3, 2 * len(fases) // 3,
                                                                        len(fases) - 2, len(fases) - 1})]
         for k, f in enumerate(sel):
@@ -174,17 +174,24 @@ def plaxis(caso_dir: Path):
             a1.plot([-u * 1000 for u in pw["ux"]], pw["y"], color=EF.CORES[k % len(EF.CORES)], lw=1.3, label=f["nome"])
             if pw.get("M"):
                 a2.plot(pw["M"], pw["y"], color=EF.CORES[k % len(EF.CORES)], lw=1.3, label=f["nome"])
-        for a in (a1, a2):
+            if pw.get("Q"):
+                a3.plot(pw["Q"], pw["y"], color=EF.CORES[k % len(EF.CORES)], lw=1.3, label=f["nome"])
+            if pw.get("N"):
+                a4.plot([-n for n in pw["N"]], pw["y"], color=EF.CORES[k % len(EF.CORES)], lw=1.3, label=f["nome"])
+        for a in (a1, a2, a3, a4):
             a.axhline(-caso["H"], color="black", lw=0.5, ls="--")
             a.axvline(0, color="black", lw=0.5)
             a.grid(True)
         a1.set_ylabel("y (m)")
         a1.set_xlabel("deslocamento horizontal da estaca (mm), + para a escavação")
         a2.set_xlabel("momento fletor (kN·m/m)")
+        a3.set_xlabel("cortante Q (kN/m)")
+        a4.set_xlabel("força normal (kN/m), + compressão")
         a1.legend(fontsize=7)
         fig.tight_layout()
         figs.append((_salvar(fig, pf / "plaxis_deslocamento_momento_fases.png"),
-                     "Deslocamento horizontal e momento fletor na estaca ao longo das fases (resultados do PLAXIS 2D)",
+                     "Deslocamento horizontal, momento fletor, cortante e força normal na estaca (por metro) ao longo das "
+                     "fases (resultados do PLAXIS 2D)",
                      "PLAXIS 2D, resultados lidos do Output pelo programa"))
         nomes = [t["nome"] for t in caso["tirantes"]]
         if nomes and any(f.get("tirantes") for f in fases):

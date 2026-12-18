@@ -14,6 +14,8 @@ Legenda: [x] feito · [ ] a fazer · **prioridade** em negrito.
 - [x] Croquis: vista frontal, corte com ponto O, diagramas de pressão/cortante/momento, seção da estaca.
 - [x] Memória ABNT passo a passo; testes com PLAXIS e Slide falsos; exemplo rodado no Slide 6.0 real.
 
+- [x] Gráficos de empuxo, esforços, forças na estaca, deslocamento/recalque e critérios × parâmetro (18/12/2026).
+
 ## Próximo
 - [ ] **Comparar o exemplo com o app "cortina-muro"** (dados e resultados a combinar com o Victor).
 - [ ] **Primeira rodada real no PLAXIS 2D** com o exemplo: placa por metro, interfaces, fases de escavação,
