@@ -1,0 +1,6 @@
+Modelo do Slide gerado pelo app para o exemplo (exemplos/exemplo_balanco.json), alternativa alt_D40_86c86e (aprovada, FS = 3.12):
+com viga, D = 0,40 m a cada 0,60 m, ficha 3,5 m (L = 7,5 m), 6 φ 16 mm (ρ = 0,96 %)
+
+exemplo_slide_circular.slim: busca de superfície circular.
+exemplo_slide_nao_circular.slim: busca de superfície não circular.
+Abra no Slide 6.0 (File > Open). Cortina em balanço, sem tirantes: a estaca é um volume de concreto com a largura da estaca, material Mohr-Coulomb com c = 5000 kPa e φ = 45°.
