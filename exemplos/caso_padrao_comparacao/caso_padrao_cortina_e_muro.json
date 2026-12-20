@@ -1,0 +1,71 @@
+{
+  "versao": 4,
+  "mode": "cortina",
+  "method": "rankine",
+  "H": 4.0,
+  "D": 7.0,
+  "q": 10.0,
+  "qP": 0,
+  "cutTension": true,
+  "paLinear": true,
+  "pp1zero": true,
+  "fichaF": 1.0,
+  "fsP": 1.5,
+  "deltaA": 0,
+  "deltaP": 0,
+  "beta": 0,
+  "layersA": [
+    {
+      "t": 3.0,
+      "phi": 30,
+      "c": 0,
+      "g": 18
+    },
+    {
+      "t": 8.0,
+      "phi": 34,
+      "c": 0,
+      "g": 19
+    }
+  ],
+  "layersP": [
+    {
+      "t": 7.0,
+      "phi": 34,
+      "c": 0,
+      "g": 19
+    }
+  ],
+  "lay": {
+    "cortina": {
+      "A": [
+        {
+          "t": 3.0,
+          "phi": 30,
+          "c": 0,
+          "g": 18
+        },
+        {
+          "t": 8.0,
+          "phi": 34,
+          "c": 0,
+          "g": 19
+        }
+      ],
+      "P": [
+        {
+          "t": 7.0,
+          "phi": 34,
+          "c": 0,
+          "g": 19
+        }
+      ]
+    }
+  },
+  "info": {
+    "proj": "Caso padrao cortina em balanco",
+    "autor": "",
+    "local": "",
+    "obs": "Mesmo caso dos apps do Slide e do PLAXIS. fichaF = 1,0 para comparar Z com a ficha mínima do método completo; use 1,2 para a ficha de projeto da folha."
+  }
+}
