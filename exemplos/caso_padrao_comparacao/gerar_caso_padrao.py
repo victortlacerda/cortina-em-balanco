@@ -11,7 +11,7 @@ sys.path.insert(0, str(RAIZ))
 from cortina import entrada as E, fluxo as F  # noqa: E402
 
 H, Q, FS_P = 6.0, 20.0, 1.5
-D_EST, S_EST = 0.90, 1.00
+D_EST, S_EST = 0.80, 1.00
 CAMADAS = [  # atrás, a partir do terreno; a última vai até o fundo do modelo
     {"nome": "Aterro arenoso", "tipo": "areia siltosa", "espessura": 2.0, "gamma": 18.0, "gamma_sat": 19.0,
      "c": 0.0, "phi": 30.0, "E": 20.0, "nu": 0.30, "NSPT": 8, "Rinter": 0.67},

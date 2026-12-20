@@ -22,7 +22,7 @@ para o PLAXIS, sem o otimizador trocar nada. Para ver só o cálculo manual, tro
 | Camada 3 (abaixo de 8 m) | areia compacta: γ = 19 kN/m³, c' = 0, φ' = 34°, E = 50 MPa, ν = 0,30 |
 | Água | sem NA (nos apps: NA a 30 m, abaixo do modelo) |
 | Empuxo | Rankine, sem atrito na parede; FS do passivo = 1,5 |
-| Estaca | D = 0,90 m a cada 1,00 m, sem viga de coroamento |
+| Estaca | D = 0,80 m a cada 1,00 m, sem viga de coroamento |
 | Ficha | 6,50 m (= ficha mínima do método completo, 6,23 m, arredondada a 0,5 m) |
 
 Na frente, a argila vai do fundo da escavação (6 m) até 8 m e a areia vem abaixo.
@@ -39,9 +39,9 @@ Opções do cortina-e-muro, escolhidas para ficar igual aos apps:
 |---|---|
 | Ficha mínima, método completo (passivo / 1,5) | D_min = 6,23 m; ficha adotada 6,50 m |
 | Ponto de rotação | z_O = 11,61 m (5,61 m abaixo do fundo) |
-| Momento máximo por estaca (s = 1,00 m) | 447,5 kN·m (método completo); 364,9 kN·m (viga sobre apoio elástico) |
-| Deslocamento máximo (viga sobre apoio elástico) | 23,3 mm (δ/H = 0,39 %) |
-| Armadura | 21 φ 16 mm |
+| Momento máximo por estaca (s = 1,00 m) | 447,5 kN·m (método completo); 358,2 kN·m (viga sobre apoio elástico) |
+| Deslocamento máximo (viga sobre apoio elástico) | 29,6 mm (δ/H = 0,49 %, no limite de 0,50 %) |
+| Armadura | 24 φ 16 mm |
 
 O cortina-e-muro deu **Z = 5,89 m** com estes dados (conferido ao abrir o arquivo). Ele calcula a ficha pela folha:
 ponto de giro x′ e momentos na ponta. Os apps usam o método completo, com o ponto de rotação O e o contra-empuxo
