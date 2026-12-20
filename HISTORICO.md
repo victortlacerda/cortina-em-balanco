@@ -63,3 +63,7 @@ Pedido do Victor: opção de memória simplificada e de rodar sem o otimizador, 
   programa), programa sem otimizador (solução única no Slide/PLAXIS) e programa com otimizador. A tela mostra os
   três, destaca o escolhido e deixa só o botão dele. Projetos salvos com os nomes antigos dos modos são
   convertidos. Teste novo `testes/teste_modo_triagem.py`.
+
+## Sem viga como padrão (20/12/2026)
+Pedido do Victor: "Viga de coroamento no topo" passa a vir como **sem viga** nos projetos novos. Os exemplos
+salvos continuam com viga (valor gravado no projeto).

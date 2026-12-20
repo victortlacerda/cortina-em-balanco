@@ -159,7 +159,7 @@ CAMPOS = [
       "Distância livre entre duas estacas vizinhas. O solo entre elas precisa se sustentar (arco) ou ser contido por "
       "um fechamento; combinações de diâmetro e espaçamento com vão maior que este são descartadas. 0 = estacas "
       "tangentes (s = D).", minimo=0.0),
-    C("viga_topo", "estaca", "Viga de coroamento no topo (Fixed-end anchor como mola no topo da Plate no PLAXIS)", "", "com viga",
+    C("viga_topo", "estaca", "Viga de coroamento no topo (Fixed-end anchor como mola no topo da Plate no PLAXIS)", "", "sem viga",
       "Viga de concreto que une as cabeças das estacas. 'com viga': entra no custo e pode ser considerada como "
       "mola no topo (opção seguinte). 'sem viga': nada no topo. 'comparar com e sem': gera as duas famílias e mostra "
       "lado a lado. Na cortina em balanço por metro (deformação plana) a viga não reduz o momento, a menos que trave "
@@ -712,7 +712,7 @@ def parametros(p):
 
 def grade(p):
     """Listas a combinar. viga_topo: 0 = sem viga; 1 = com viga."""
-    op = p.get("viga_topo", "com viga")
+    op = p.get("viga_topo", "sem viga")
     vt = [0] if op == "sem viga" else ([1] if op == "com viga" else [0, 1])
     if p.get("modo") == MODO_UNICA:
         return {"D": [p["u_D"]], "s": [p["u_s"]], "folga_ficha": [0.0], "viga_topo": vt,
