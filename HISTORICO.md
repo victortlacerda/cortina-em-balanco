@@ -67,3 +67,4 @@ Pedido do Victor: opção de memória simplificada e de rodar sem o otimizador, 
 ## Sem viga como padrão (20/12/2026)
 Pedido do Victor: "Viga de coroamento no topo" passa a vir como **sem viga** nos projetos novos. Os exemplos
 salvos continuam com viga (valor gravado no projeto).
+- Modo de cálculo e memória a gerar saíram da seção 1 e ficam na seção **Calcular**, junto dos botões (pedido do Victor, 20/12/2026).

@@ -130,9 +130,16 @@ function montarFormulario(proj) {
     det.addEventListener("toggle", () => { if (det.open) { grupoAtivo = g.id; desenhar(); } });
     f.append(det);
   });
+  // modo de cálculo e memória ficam na seção Calcular, não no início
+  const oc = $("#opcoes-calculo");
+  oc.innerHTML = "";
+  for (const k of ["modo", "tipo_memoria"]) {
+    const d = document.querySelector(`#formulario .campo[data-k="${k}"]`);
+    if (d) oc.append(d);
+  }
   f.prepend(el("p", { class: "nota-otim", id: "nota-otim", hidden: true },
     "Modo solução única: o otimizador não é usado. Aqui só valem os preços unitários (custo informativo). Para estudar "
-    + "várias alternativas, troque o 'Modo de cálculo' na seção 1 da aba Entradas."));
+    + "várias alternativas, troque o 'Modo de cálculo' na seção Calcular, no fim da página."));
   condicionais();
   mostrarAba(abaAtual);
 }

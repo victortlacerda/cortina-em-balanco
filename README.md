@@ -17,7 +17,8 @@ entrega:
 - **memória de cálculo** passo a passo (padrão ABNT) em HTML, PDF e Word, com croquis em escala, e uma
   **memória simplificada** (entradas, cálculos principais, resultados, gráficos e prints principais).
 
-Três modos (campo "Modo de cálculo" na seção 1; o botão de calcular muda conforme o modo):
+Três modos (campo "Modo de cálculo" na seção Calcular, no fim da página, junto com o tipo de memória; o botão
+de calcular muda conforme o modo):
 - **só triagem**: dimensiona à mão todas as combinações da aba Otimizador, sem abrir o Slide/PLAXIS;
 - **programa sem otimizador**: você informa D, s, ficha e viga; essa solução vai ao Slide/PLAXIS, que calcula
   e diz se passa, sem trocar nada (nem corrigir reprovada);
