@@ -39,8 +39,10 @@ def _fundo(ax, H, zO=None):
 def _salvar(fig, arquivo):
     import matplotlib.pyplot as plt
     Path(arquivo).parent.mkdir(parents=True, exist_ok=True)
+    EF.escrever_maximos(fig)
     fig.tight_layout()
-    fig.savefig(arquivo, dpi=150)
+    EF.legenda_embaixo(fig)
+    fig.savefig(arquivo, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return str(arquivo)
 
@@ -117,10 +119,12 @@ def esforcos_estaca(item, p, curvas_prog, arquivo):
             sg = _sinal(c["M"])
             Q = [sg * q * s for q in c["Q"]] if c.get("Q") else None
             series.append((rot, c["z"], Q, [sg * m * s for m in c["M"]], EF.CORES[(k + 1) % len(EF.CORES)], "-"))
-    for rot, z, V, M, cor, ls in series:
+    for k, (rot, z, V, M, cor, ls) in enumerate(series):
         if V:
             a1.plot(V, z, color=cor, ls=ls, lw=1.5, label=rot)
+            EF.marcar_max(a1, V, z, "V_máx", "kN", cor=cor, k=k)
         a2.plot(M, z, color=cor, ls=ls, lw=1.5, label=rot)
+        EF.marcar_max(a2, M, z, "M_máx", "kN·m", cor=cor, k=k)
     arm = r.get("armadura") or {}
     gf = p.get("gamma_f") or 1.0
     if arm.get("M_Rd"):
@@ -140,6 +144,7 @@ def esforcos_estaca(item, p, curvas_prog, arquivo):
         if c.get("N"):
             a3.plot([-n * s for n in c["N"]], c["z"], color=EF.CORES[(k + 1) % len(EF.CORES)], lw=1.5,
                     label=f"{rot} (N do Output × s; + compressão)")
+            EF.marcar_max(a3, [-n * s for n in c["N"]], c["z"], "N_máx", "kN", cor=EF.CORES[(k + 1) % len(EF.CORES)])
     a1.set_xlabel("força horizontal (cortante) por estaca (kN)")
     a2.set_xlabel("momento fletor por estaca (kN·m)")
     a3.set_xlabel("força normal por estaca (kN): + compressão, − tração")
@@ -168,18 +173,26 @@ def viga_completa(item, curvas_prog, arquivo):
     sg = _sinal(w["M"])
     a2.plot([sg * m for m in w["M"]], w["z"], color=EF.CORES[0], lw=1.6, label="método da viga sobre apoio elástico")
     a3.plot([sg * v for v in w["V"]], w["z"], color=EF.CORES[0], lw=1.6, label="método da viga sobre apoio elástico")
+    EF.marcar_max(a1, w["u_mm"], w["z"], "δ_máx", "mm", cor=EF.CORES[0])
+    EF.marcar_max(a2, [sg * m for m in w["M"]], w["z"], "M_máx", "kN·m/m", cor=EF.CORES[0])
+    EF.marcar_max(a3, [sg * v for v in w["V"]], w["z"], "V_máx", "kN/m", cor=EF.CORES[0])
     if g:
         sm = _sinal(g["M"])
         a2.plot([sm * m for m in g["M"]], g["z"], color="k", ls="--", lw=1.3, label="método completo")
         a3.plot([sm * v for v in g["V"]], g["z"], color="k", ls="--", lw=1.3, label="método completo")
+        EF.marcar_max(a2, [sm * m for m in g["M"]], g["z"], "M_máx", "kN·m/m", cor="k", k=1)
+        EF.marcar_max(a3, [sm * v for v in g["V"]], g["z"], "V_máx", "kN/m", cor="k", k=1)
     for k, (rot, c) in enumerate(curvas_prog):
         cor = EF.CORES[(k + 1) % len(EF.CORES)]
         a1.plot(c["u_mm"], c["z"], color=cor, lw=1.4, label=rot)
+        EF.marcar_max(a1, c["u_mm"], c["z"], "δ_máx", "mm", cor=cor, k=k + 1)
         if c.get("M"):
             sp = _sinal(c["M"])
             a2.plot([sp * m for m in c["M"]], c["z"], color=cor, lw=1.4, label=rot)
+            EF.marcar_max(a2, [sp * m for m in c["M"]], c["z"], "M_máx", "kN·m/m", cor=cor, k=k + 2)
             if c.get("Q"):
                 a3.plot([sp * q for q in c["Q"]], c["z"], color=cor, lw=1.4, label=rot)
+                EF.marcar_max(a3, [sp * q for q in c["Q"]], c["z"], "V_máx", "kN/m", cor=cor, k=k + 2)
     if w.get("p_atras"):
         a4.plot(w["p_atras"], w["z"], color=EF.VERMELHO, lw=1.5, label="solo atrás (método da viga sobre apoio elástico)")
         a4.plot([-x for x in w["p_frente"]], w["z"], color=EF.VERDE, lw=1.5, label="solo na frente (método da viga sobre apoio elástico)")

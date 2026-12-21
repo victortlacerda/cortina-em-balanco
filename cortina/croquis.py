@@ -12,6 +12,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from . import estilo_fig as EF
+
 AZUL = (21 / 255, 102 / 255, 209 / 255)
 ROSA = "#c2185b"
 ROSA_CLARO = "#f8d7e3"
@@ -192,12 +194,12 @@ def diagramas(d, arquivo):
         a1.plot(g["uw"], z, color=AZUL, lw=0.9, ls=":", label="água líquida")
     a1.set_xlabel("pressão (kPa); + empurra para a escavação")
     a1.legend(fontsize=7.5, loc="lower left")
+    EF.marcar_max(a1, g["p"], z, "p_máx", "kPa")
     a2.plot(g["V"], z, color="k", lw=1.6)
+    EF.marcar_max(a2, g["V"], z, "V_máx", "kN/m")
     a2.set_xlabel("cortante (kN/m)")
     a3.plot(g["M"], z, color="k", lw=1.6)
-    a3.plot(r["M_max_m"], r["z_M_max"], "o", color=VERMELHO)
-    a3.text(r["M_max_m"], r["z_M_max"], f"  M_máx = {br(r['M_max_m'], 1)} kN·m/m\n  z = {br(r['z_M_max'], 2)} m",
-            fontsize=8, va="center")
+    EF.marcar_max(a3, g["M"], z, "M_máx", "kN·m/m")
     a3.set_xlabel("momento (kN·m/m)")
     for a in (a1, a2, a3):
         a.axhline(H, color=CINZA, ls="--", lw=0.8)
@@ -210,8 +212,10 @@ def diagramas(d, arquivo):
     a1.set_ylabel("profundidade (m)")
     fig.suptitle(f"Método completo da cortina em balanço (ficha mínima {br(r['Dmin'], 2)} m, ponto de rotação O a "
                  f"{br(r['z_O'], 2)} m, FS do passivo {br(r['FS_p'], 2)})", fontsize=10, x=0.02, ha="left")
+    EF.escrever_maximos(fig)
     fig.tight_layout()
-    fig.savefig(arquivo, dpi=150)
+    EF.legenda_embaixo(fig)
+    fig.savefig(arquivo, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return str(arquivo)
 
@@ -277,10 +281,12 @@ def grafico_viga(curvas, H, tirantes, arquivo, titulo="", manual=None):
     manual: resultado do cálculo manual (traça o momento do método completo)."""
     plt = _plt()
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 6), sharey=True)
-    for rot, z, u, M in curvas:
-        a1.plot(u, z, lw=1.6, label=rot)
+    for k, (rot, z, u, M) in enumerate(curvas):
+        ln = a1.plot(u, z, lw=1.6, label=rot)[0]
+        EF.marcar_max(a1, u, z, "δ_máx", "mm", cor=ln.get_color(), k=k)
         if M is not None:
-            a2.plot(M, z, lw=1.6, label=rot)
+            a2.plot(M, z, lw=1.6, label=rot, color=ln.get_color())
+            EF.marcar_max(a2, M, z, "M_máx", "kN·m/m", cor=ln.get_color(), k=k)
     if manual and manual.get("diag"):
         g = manual["diag"]
         ref = [m for c in curvas if c[3] is not None for m in c[3]]
@@ -300,7 +306,9 @@ def grafico_viga(curvas, H, tirantes, arquivo, titulo="", manual=None):
     a2.legend(fontsize=8)
     a1.text(0.02, H, " fundo", va="bottom", fontsize=8, color=CINZA, transform=a1.get_yaxis_transform())
     fig.suptitle(titulo, fontsize=10.5, x=0.02, ha="left")
+    EF.escrever_maximos(fig)
     fig.tight_layout()
-    fig.savefig(arquivo, dpi=150)
+    EF.legenda_embaixo(fig)
+    fig.savefig(arquivo, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return str(arquivo)

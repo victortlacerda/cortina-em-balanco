@@ -76,3 +76,12 @@ salvos continuam com viga (valor gravado no projeto).
 - Opções do campo viga_topo: "com viga de coroamento", "sem viga de coroamento", "comparar com e sem viga de
   coroamento". Projetos salvos com os nomes antigos ("com viga", "sem viga", "comparar com e sem") continuam
   abrindo (o app e o cálculo convertem). Material do PLAXIS: Viga_coroamento. Testes falsos OK.
+
+## Gráficos: legenda fora das curvas e máximos marcados (21/12/2026)
+Pedido do Victor: legendas atrapalhavam as curvas e só o momento máximo tinha ponto e profundidade.
+- Todas as figuras de perfil (diagramas do método completo, forças na estaca, método da viga sobre apoio
+  elástico, deslocamento e momento, resultados do PLAXIS por fase e os gráficos da triagem) levam a legenda
+  **abaixo da figura**, uma só, sem rótulos repetidos.
+- O máximo (em valor absoluto) de cada curva é marcado com um ponto, o valor e a profundidade z: pressão
+  líquida, cortante, momento, deslocamento e força normal. Com uma curva, o texto fica ao lado do ponto; com
+  várias, os valores ficam acima do gráfico, um por linha, na cor de cada curva. Testes falsos OK.

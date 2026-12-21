@@ -33,6 +33,7 @@ def _ler(arq):
 
 def _salvar(fig, arq):
     arq.parent.mkdir(parents=True, exist_ok=True)
+    EF.legenda_embaixo(fig)
     fig.savefig(arq, dpi=170, bbox_inches="tight")
     EF.plt().close(fig)
     return str(arq)
@@ -178,6 +179,14 @@ def plaxis(caso_dir: Path):
                 a3.plot(pw["Q"], pw["y"], color=EF.CORES[k % len(EF.CORES)], lw=1.3, label=f["nome"])
             if pw.get("N"):
                 a4.plot([-n for n in pw["N"]], pw["y"], color=EF.CORES[k % len(EF.CORES)], lw=1.3, label=f["nome"])
+        pw = sel[-1]["parede"]                     # máximos marcados na última fase
+        cor = EF.CORES[(len(sel) - 1) % len(EF.CORES)]
+        EF.marcar_max(a1, [-u * 1000 for u in pw["ux"]], pw["y"], "δ_máx", "mm", cor=cor)
+        for ax_, ch, nm, un in ((a2, "M", "M_máx", "kN·m/m"), (a3, "Q", "Q_máx", "kN/m")):
+            if pw.get(ch):
+                EF.marcar_max(ax_, pw[ch], pw["y"], nm, un, cor=cor)
+        if pw.get("N"):
+            EF.marcar_max(a4, [-n for n in pw["N"]], pw["y"], "N_máx", "kN/m", cor=cor)
         for a in (a1, a2, a3, a4):
             a.axhline(-caso["H"], color="black", lw=0.5, ls="--")
             a.axvline(0, color="black", lw=0.5)
@@ -188,6 +197,7 @@ def plaxis(caso_dir: Path):
         a3.set_xlabel("cortante Q (kN/m)")
         a4.set_xlabel("força normal (kN/m), + compressão")
         a1.legend(fontsize=7)
+        EF.escrever_maximos(fig)
         fig.tight_layout()
         figs.append((_salvar(fig, pf / "plaxis_deslocamento_momento_fases.png"),
                      "Deslocamento horizontal, momento fletor, cortante e força normal na estaca (por metro) ao longo das "
