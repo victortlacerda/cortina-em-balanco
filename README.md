@@ -9,7 +9,7 @@ entrega:
 - **ficha pelo método completo** da cortina em balanço (ponto de rotação O e contra-empuxo abaixo dele);
 - **armadura longitudinal da estaca** (flexão no ELU, NBR 6118, seção circular);
 - **fator de segurança e deslocamento de toda alternativa** (FS do programa; deslocamento do PLAXIS ou, no
-  Slide e na triagem, de uma viga sobre apoio elástico);
+  Slide e na triagem, pelo método da viga sobre apoio elástico);
 - ranking: mais econômica, equilibrada e mais conservadora;
 - **gráficos**: empuxos, deslocamento, momento, cortante e pressões ao longo da estaca, forças em uma estaca
   (horizontal, momento × M_Rd, normal), recalque (PLAXIS) e resultados × parâmetro variado (custo, δ/H,
@@ -20,7 +20,7 @@ entrega:
 Três modos (campo "Modo de cálculo" na seção Calcular, no fim da página, junto com o tipo de memória; o botão
 de calcular muda conforme o modo):
 - **só triagem**: dimensiona à mão todas as combinações da aba Otimizador, sem abrir o Slide/PLAXIS;
-- **programa sem otimizador**: você informa D, s, ficha e viga; essa solução vai ao Slide/PLAXIS, que calcula
+- **programa sem otimizador**: você informa D, s, ficha e viga de coroamento; essa solução vai ao Slide/PLAXIS, que calcula
   e diz se passa, sem trocar nada (nem corrigir reprovada);
 - **programa com otimizador**: o que está descrito acima. As listas a estudar, a seleção/rodadas e os preços
   ficam na aba **Otimizador**, separada das entradas.
@@ -64,7 +64,7 @@ E opcional, ν); sondagem; **estacas e viga de coroamento** (fck, vão livre má
 com/sem/comparar e se ela trava o topo como mola); **ficha** (FS do passivo, mínima, máxima, passo);
 **armadura** (fyk, γf, γc, γs, cobrimento, estribo, bitola longitudinal, ρ mínimo e máximo, agregado);
 alternativas a estudar (listas de D, s, folga na ficha); critérios (FS mínimo, δ/H, recalque); preços
-unitários (concreto da estaca, aço, viga); opções do PLAXIS ou do Slide. Quando um campo fica em branco
+unitários (concreto da estaca, aço, viga de coroamento); opções do PLAXIS ou do Slide. Quando um campo fica em branco
 (ex.: E), o programa adota uma correlação e mostra o cálculo; quando falta um dado obrigatório, mostra erro.
 
 ## Método (resumo)
@@ -72,8 +72,8 @@ unitários (concreto da estaca, aço, viga); opções do PLAXIS ou do Slide. Qua
 - Empuxos de Rankine com coesão dos dois lados, peso submerso abaixo do NA, NA rebaixado no lado escavado.
 - **Ficha**: método completo (Bowles, 1997; USS, 1984; Padfield e Mair, 1984). Passivo / FS_p; para cada
   ficha, z_O de ΣF = 0; ficha mínima = menor ficha com momento em torno da ponta ≤ 0. Sem o fator 1,2 de Blum.
-- **Momento**: diagrama líquido integrado; por estaca = por metro × s. Também pela viga sobre apoio
-  elástico-plástico (Schmitt, 1995) com EI e k_h de cada (D, s). M_k = o maior.
+- **Momento**: diagrama líquido integrado; por estaca = por metro × s. Também pelo método da viga sobre apoio
+  elástico (molas elastoplásticas de Schmitt, 1995) com EI e k_h de cada (D, s). M_k = o maior.
 - **Armadura**: M_d = γf · M_k; seção circular, parábola-retângulo, barras distribuídas, bisseção na linha
   neutra; n = máx(flexão, ρ_mín, n mínimo), conferindo espaçamento livre (NBR 6118, 18.4.2.2) e ρ_máx.
 - **Custo** por metro: concreto da estaca, aço longitudinal ao longo da estaca, viga de coroamento.
@@ -84,7 +84,7 @@ unitários (concreto da estaca, aço, viga); opções do PLAXIS ou do Slide. Qua
 |---|---|
 | `programa_plaxis.py`, `programa_slide.py` | entrada dos dois programas |
 | `cortina/entrada.py` | todos os campos, ajudas, valores padrão e derivados |
-| `cortina/perfil.py`, `manual.py`, `armadura.py`, `viga.py` | empuxos, ficha pelo método completo, armadura NBR 6118, viga sobre apoio elástico |
+| `cortina/perfil.py`, `manual.py`, `armadura.py`, `viga.py` | empuxos, ficha pelo método completo, armadura NBR 6118, método da viga sobre apoio elástico |
 | `cortina/alternativas.py`, `fluxo.py` | triagem, Pareto, rodadas, correção e ranking |
 | `cortina/plaxis/` | modelo, cálculo e extração no PLAXIS 2D (plxscripting) |
 | `cortina/slide/` | geração do `.slim`, cálculo pelo `aslidew.exe` e leitura do `.s01` |
@@ -95,7 +95,7 @@ unitários (concreto da estaca, aço, viga); opções do PLAXIS ou do Slide. Qua
 
 ## Limitações (resumo)
 
-Terreno e camadas horizontais, NA único; deslocamento da triagem/Slide por viga elástica (estimativa, uma
+Terreno e camadas horizontais, NA único; deslocamento da triagem/Slide pelo método da viga sobre apoio elástico (estimativa, uma
 etapa); o equilíbrio limite do Slide não usa rigidez nem etapas. Não verifica cisalhamento (estribos), força
 normal nem fissuração da estaca. ρ_mín e γc da estaca escavada são entradas: confira na NBR 6122. Itens do
 PLAXIS sem rodada real estão no [ROADMAP.md](ROADMAP.md).

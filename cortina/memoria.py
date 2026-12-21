@@ -2,7 +2,7 @@
 
 Ordem: método → dados informados → valores adotados/calculados (com a conta) → tensões e empuxos → triagem →
 alternativas calculadas no programa → quadro de decisão → passo a passo completo das escolhidas (ficha pelo método
-completo, diagramas, viga sobre apoio elástico, armadura NBR 6118, programa, custo, croquis) → limitações.
+completo, diagramas, método da viga sobre apoio elástico, armadura NBR 6118, programa, custo, croquis) → limitações.
 Texto e tabelas em preto e branco; figuras e croquis coloridos (padrão ABNT).
 """
 from __future__ import annotations
@@ -42,7 +42,7 @@ REF_PROGRAMA = {
 }
 NOMES_ESC = {"melhor_reprovada": "Melhor entre as reprovadas (NÃO aprovada)", "mais_economica": "Mais econômica",
              "equilibrada": "Equilibrada", "mais_conservadora": "Mais conservadora",
-             "solucao_unica": "Solução avaliada", "solucao_unica_2": "Solução avaliada (outra opção de viga)"}
+             "solucao_unica": "Solução avaliada", "solucao_unica_2": "Solução avaliada (outra opção de viga de coroamento)"}
 PRINTS_PRINCIPAIS = ("slide_tela_modelo", "slide_tela_resultado", "slide_superficie", "slide_fs_metodos", "plaxis_modelo",
                      "plaxis_deslocamento_momento_fases", "plaxis_recalque", "plaxis_curva_msf")
 br = E.br
@@ -142,8 +142,8 @@ def secao_adotados(doc, adot, motor, p, der):
         f"a cada {br(p['passo_ficha'])} m.",
         "Momento e cortante pelo diagrama líquido de pressões do método completo, integrado do topo à ponta (por metro "
         "de cortina); por estaca = valor por metro × s.",
-        "Deslocamento e momento também pela viga sobre apoio elástico-plástico (Schmitt, 1995), situação final. O "
-        "momento característico M_k da armadura é o maior entre o método completo, a viga e (na correção) o programa.",
+        "Deslocamento e momento também pelo método da viga sobre apoio elástico (molas elastoplásticas de Schmitt, 1995), situação final. O "
+        "momento característico M_k da armadura é o maior entre o método completo, o método da viga sobre apoio elástico e (na correção) o programa.",
         f"Armadura longitudinal: flexão simples no ELU (NBR 6118), M_d = γf · M_k com γf = {br(p['gamma_f'])} "
         "(entrada; NBR 8681), seção circular com barras uniformemente distribuídas, diagrama parábola-retângulo, "
         "domínios 2, 3 e 4. Força normal desprezada (a favor da segurança na flexão com pouca compressão).",
@@ -155,7 +155,7 @@ def secao_adotados(doc, adot, motor, p, der):
 
 ROT_VARIAR = {"D": "Diâmetro da estaca D (m)", "s": "Espaçamento entre eixos s (m)", "folga_ficha": "Folga na ficha (m)",
               "viga_topo": "Viga de coroamento"}
-VIGA_TXT = {0: "sem viga", 1: "com viga"}
+VIGA_TXT = {0: "sem viga de coroamento", 1: "com viga de coroamento"}
 
 
 def secao_triagem_passos(doc, p, par, programa):
@@ -181,16 +181,16 @@ def secao_triagem_passos(doc, p, par, programa):
         "Ficha adotada = máx(D_min; ficha mínima) + folga, arredondada.",
         "**3. Geometria.** s ≥ D (estacas não se sobrepõem) e vão livre s − D ≤ máximo (o solo entre estacas tem "
         "de se sustentar por arqueamento).",
-        "**4. Esforços.** Momento máximo por metro pelo diagrama líquido; por estaca = M · s. Viga sobre apoio "
-        "elástico com EI e k_h da alternativa (dependem de D e s).",
-        f"**5. Armadura.** M_d = γf · máx(M manual; M viga); menor número de barras φ {br(par['phi_long'], 1)} mm "
+        "**4. Esforços.** Momento máximo por metro pelo diagrama líquido; por estaca = M · s. Método da viga sobre "
+        "apoio elástico com EI e k_h da alternativa (dependem de D e s).",
+        f"**5. Armadura.** M_d = γf · máx(M manual; M pelo método da viga sobre apoio elástico); menor número de barras φ {br(par['phi_long'], 1)} mm "
         f"com M_Rd ≥ M_d, respeitando ρ_mín = {br(par['rho_min'], 2)} %, ρ_máx = {br(par['rho_max'], 1)} %, "
         f"n ≥ {par['n_barras_min']} e o espaçamento livre mínimo. Descarta se não couber.",
         "**6. Robustez.** Menor margem entre ficha (D/D_min), momento (M_Rd/M_d) e deslocamento (δ_máx/δ), mais um "
         "bônus de 0,1 por metro de folga na ficha.",
         "**7. Custo** por metro de cortina: concreto da estaca, aço longitudinal e viga de coroamento.",
         "**8. Seleção.** Fronteira de Pareto custo × robustez; os pontos dela vão para o programa (até o limite "
-        f"da rodada 1, {p.get('pareto_max', 12)}), mais os extremos e a melhor de cada família (com e sem viga; "
+        f"da rodada 1, {p.get('pareto_max', 12)}), mais os extremos e a melhor de cada família (com e sem viga de coroamento; "
         "cada diâmetro)."])
     doc.p("Rodadas: na rodada 1 vai para o programa a seleção da triagem. Na rodada 2 cada reprovada volta corrigida "
           "conforme o motivo, com acréscimos calculados: FS → ficha × r, com r = FS_mín / FS; deslocamento → "
@@ -241,7 +241,7 @@ def secao_tensoes(doc, perfil, p, r0=None):
 def tabela_analisadas(doc, analisadas, por_id, p, motor, num=6):
     doc.h(1, f"{num}. Alternativas calculadas no {motor.rotulo if motor else 'programa'}: fator de segurança e deslocamento")
     if not analisadas:
-        doc.p("Nenhuma alternativa foi levada ao programa (só triagem). O deslocamento abaixo é a estimativa da viga sobre "
+        doc.p("Nenhuma alternativa foi levada ao programa (só triagem). O deslocamento abaixo é a estimativa pelo método da viga sobre "
               f"apoio elástico; o fator de segurança global sai do {motor.rotulo if motor else 'programa'}.")
         return
     rec = (f"recalque ≤ {br(p['recalque_max_mm'], 0)} mm; " if p.get("recalque_max_mm") and motor and motor.nome == "plaxis"
@@ -252,7 +252,7 @@ def tabela_analisadas(doc, analisadas, por_id, p, motor, num=6):
     for h in analisadas:
         v = h["v"]
         rows.append([h["id"], br(h["custo"], 0), br(v["FS"], 3), br(v["u_max_mm"], 1), br(v["delta_H_pct"], 3),
-                     (motor.rotulo if motor else "programa") if v["delta_fonte"] == "programa" else "viga",
+                     (motor.rotulo if motor else "programa") if v["delta_fonte"] == "programa" else "método da viga sobre apoio elástico",
                      br(v["M_max"], 0), br(v.get("M_d"), 0), br(v.get("M_Rd"), 0),
                      "aprovada" if v["aprovado"] else "reprovada: " + ", ".join(v["motivos"])])
     doc.tab(["Caso", "Custo (R$/m)", "FS", "δ máx (mm)", "δ/H (%)", "δ por", "M (kN·m/estaca)", "M_d (kN·m)",
@@ -367,11 +367,11 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
     fig("_corte")
     if alt.get("viga_topo"):
         if par.get("viga_apoio") == "mola" and (par.get("k_viga") or 0) > 0:
-            doc.p(f"Viga como **mola horizontal no topo**, k = {br(par['k_viga'], 0)} kN/m por metro de cortina (conta na "
-                  "seção 3). Entra na viga sobre apoio elástico" + (" e no PLAXIS" if programa == "plaxis" else "")
+            doc.p(f"Viga de coroamento como **mola horizontal no topo**, k = {br(par['k_viga'], 0)} kN/m por metro de cortina (conta na "
+                  "seção 3). Entra no método da viga sobre apoio elástico" + (" e no PLAXIS" if programa == "plaxis" else "")
                   + "; o método completo ignora a mola (a favor da segurança).")
         else:
-            doc.p("A viga **não** foi considerada como apoio no topo (opção do usuário): solidariza as estacas e entra "
+            doc.p("A viga de coroamento **não** foi considerada como apoio no topo (opção do usuário): solidariza as estacas e entra "
                   "no custo, mas a cortina trabalha em balanço livre.")
     doc.h(2, f"{num}.2 Ficha pelo método completo")
     doc.p("Pressão líquida que empurra a estaca para a escavação (positiva), por metro de cortina, com o passivo "
@@ -403,9 +403,9 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
           f"{br(s, 2)} = **{br(r['M_manual'], 1)} kN·m**.")
     if w:
         cams = (par.get("derivados") or {}).get("camadas") or []
-        doc.p("**Viga sobre apoio elástico-plástico (método do coeficiente de reação), passo a passo:**")
+        doc.p("**Método da viga sobre apoio elástico (molas elastoplásticas, método do coeficiente de reação), passo a passo:**")
         doc.lista([
-            f"Estaca = viga de Euler-Bernoulli do topo até a ponta ({br(H + D, 2)} m), EI = Ecs · I / s = "
+            f"Estaca modelada como barra de Euler-Bernoulli do topo até a ponta ({br(H + D, 2)} m), EI = Ecs · I / s = "
             f"{br(est['EI'], 0)} kN·m²/m (por metro de cortina), elementos de 0,10 m.",
             "Solo = molas horizontais por camada, k_h = 2,1 · Eoed^(4/3) / EI^(1/3) (Schmitt, 1995); atrás em toda a "
             "altura, na frente só abaixo do fundo.",
@@ -414,7 +414,7 @@ def passo_a_passo(doc, num, titulo, item, p, par, perfil, res_prog, figs, pasta=
             f"e fica com a pressão limite; refeito até nenhum nó mudar de estado ({w.get('iteracoes')} iteração(ões)).",
             "Água: a diferença entre a poropressão atrás e a da frente entra como carga.",
             ("Viga de coroamento: mola no topo k = " + br(w.get("k_viga") or 0, 0) + " kN/m/m."
-             if w.get("k_viga") else "Topo livre (sem mola da viga)."),
+             if w.get("k_viga") else "Topo livre (sem mola da viga de coroamento)."),
             "Situação final, em uma etapa: não reproduz a sequência de escavação."])
         if cams:
             doc.tab(["Camada", "E (MPa)", "Eoed (MPa)", "K0", "k_h (kN/m³)"],
@@ -568,7 +568,7 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
           f"econômica, a equilibrada e a mais conservadora entre as aprovadas. Combinações estudadas: **{total}**; "
           f"fecham no cálculo manual: **{len(itens)}**; calculadas no {rot}: **{len({h['id_alt'] for h in analisadas})}**.")
     doc.lista([f"Triagem: cada combinação das listas de 'Alternativas a estudar' (seção 2.{secao_variar(p, programa)}) é dimensionada à mão (seção 3).",
-               "Deslocamento e momento estimados em toda alternativa pela viga sobre apoio elástico.",
+               "Deslocamento e momento estimados em toda alternativa pelo método da viga sobre apoio elástico.",
                "Seleção: fronteira de Pareto custo × robustez; as escolhidas vão para o programa.",
                f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta rodada (só triagem)."),
                "As reprovadas voltam corrigidas na rodada seguinte (ficha, diâmetro, espaçamento ou armadura).",
@@ -586,7 +586,7 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
     front = pareto([x for x in itens if x["manual"]["ok"]])
     doc.p(f"{len(itens)} alternativas fecham. Fronteira de Pareto custo × robustez com {len(front)} alternativas "
           "(robustez = menor margem entre ficha, momento e deslocamento, mais um bônus pela folga na ficha):")
-    doc.tab(["Alternativa", "Custo (R$/m)", "Robustez", "δ viga (mm)", "δ/H (%)", "Descrição"],
+    doc.tab(["Alternativa", "Custo (R$/m)", "Robustez", "δ pelo método da viga sobre apoio elástico (mm)", "δ/H (%)", "Descrição"],
             [[x["alt"]["id"], br(x["manual"]["custo"]["total"], 0), br(x["manual"]["robustez"], 2),
               br((x.get("viga") or {}).get("u_max_mm"), 1), br((x.get("viga") or {}).get("delta_H_pct"), 3),
               x["descricao"]] for x in front[:25]])
@@ -600,7 +600,7 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
                     b = min(xs, key=lambda x: x["manual"]["custo"]["total"])
                     rows.append([VIGA_TXT[vg], br(De, 2), len(xs), br(b["manual"]["custo"]["total"], 0),
                                  br(b["alt"]["s"], 2), br((b.get("viga") or {}).get("u_max_mm"), 1), b["alt"]["id"]])
-        doc.tab(["Topo", "D (m)", "Alternativas", "Menor custo (R$/m)", "s (m)", "δ viga (mm)", "Mais barata"], rows)
+        doc.tab(["Topo", "D (m)", "Alternativas", "Menor custo (R$/m)", "s (m)", "δ pelo método da viga sobre apoio elástico (mm)", "Mais barata"], rows)
     try:
         from . import graficos as GR
         gs = GR.sensibilidade_triagem(itens, pasta / "figuras")
@@ -612,7 +612,7 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
         doc.p("Cada ponto é uma alternativa que fecha no cálculo manual. O FS global não aparece aqui porque sai do "
               "programa de cálculo (seção 6).")
         for arq, leg in gs:
-            doc.img(arq, leg, "elaborada pelo programa (cálculo manual e viga sobre apoio elástico)")
+            doc.img(arq, leg, "elaborada pelo programa (cálculo manual e método da viga sobre apoio elástico)")
     tabela_analisadas(doc, analisadas, por_id, p, motor)
     try:
         from . import graficos as GR
@@ -673,7 +673,7 @@ def gerar(p, adot, der, par, perfil, itens, total, analisadas, esc, por_id, figs
 def _limitacoes(doc, num, programa, motor):
     doc.h(1, f"{num}. Limitações")
     doc.lista(["Os parâmetros do solo e os preços são do usuário; a memória mostra de onde saiu cada número adotado.",
-               "A viga sobre apoio elástico analisa só a situação final; serve para comparar alternativas e para dar a "
+               "O método da viga sobre apoio elástico analisa só a situação final; serve para comparar alternativas e para dar a "
                "ordem de grandeza do deslocamento" + (" (o Slide não calcula deslocamento)." if programa == "slide" else "."),
                "O cálculo manual supõe camadas e NA horizontais e terreno horizontal dos dois lados; a cortina é "
                "tratada por metro (o solo entre estacas se sustenta por arqueamento, limitado pelo vão livre máximo).",
@@ -730,7 +730,7 @@ def _graficos_parametro(doc, itens, analisadas, por_id, p, pasta, rot, log):
         log(f"  gráfico FS × parâmetro falhou: {type(e).__name__}: {e}")
         gp = None
     for arq, leg in gs:
-        doc.img(arq, leg, "elaborada pelo programa (cálculo manual e viga sobre apoio elástico)")
+        doc.img(arq, leg, "elaborada pelo programa (cálculo manual e método da viga sobre apoio elástico)")
     if gp:
         doc.img(gp, f"FS, deslocamento e M_d/M_Rd das alternativas calculadas no {rot} em função do diâmetro, do "
                     "espaçamento e da ficha.", f"elaborada pelo programa com os resultados do {rot}")
@@ -770,9 +770,9 @@ def _calculos_principais(doc, item, p, par):
         ["Cortante máximo (método completo)", f"{br(r['V_max_m'], 1)} kN/m", ""],
         ["Momento por estaca (método completo)", f"{br(r['M_manual'], 1)} kN·m", f"{br(r['M_max_m'], 1)} · s = {br(s, 2)} m"]]
     if w:
-        linhas += [["Deslocamento máximo (viga sobre apoio elástico)", f"{br(w['u_max_mm'], 1)} mm",
+        linhas += [["Deslocamento máximo (método da viga sobre apoio elástico)", f"{br(w['u_max_mm'], 1)} mm",
                     f"δ/H = {br(w['delta_H_pct'], 3)} %"],
-                   ["Momento por estaca (viga sobre apoio elástico)", f"{br(w['M_max_estaca'], 1)} kN·m",
+                   ["Momento por estaca (método da viga sobre apoio elástico)", f"{br(w['M_max_estaca'], 1)} kN·m",
                     "molas de Schmitt (1995), K0 de Jáky (1944)"]]
     linhas += [
         ["Momento característico M_k", f"{br(r['M_k'], 1)} kN·m", r["M_k_origem"]],
@@ -823,12 +823,12 @@ def _simplificada(doc, p, par, itens, analisadas, esc, por_id, figs, motor, past
         fs = [y["v"]["FS"] for y in hs if y["v"].get("FS")]
         if h:
             v = h["v"]
-            dlt = f"{br(v['delta_H_pct'], 3)} ({'programa' if v['delta_fonte'] == 'programa' else 'viga'})"
+            dlt = f"{br(v['delta_H_pct'], 3)} ({'programa' if v['delta_fonte'] == 'programa' else 'método da viga sobre apoio elástico'})"
             md = br(v["M_d"] / v["M_Rd"], 2) if v.get("M_d") and v.get("M_Rd") else "—"
             rec = br(v.get("recalque_mm"), 1) if v.get("recalque_mm") is not None else "—"
             sit = "aprovada" if v["aprovado"] else "reprovada: " + ", ".join(v["motivos"])
         else:
-            dlt = f"{br(w.get('delta_H_pct'), 3)} (viga)"
+            dlt = f"{br(w.get('delta_H_pct'), 3)} (método da viga sobre apoio elástico)"
             md = br(arm["M_d"] / arm["M_Rd"], 2) if arm["M_Rd"] else "—"
             rec, sit = "—", "só cálculo manual" + ("; " + "; ".join(r["motivos"]) if r.get("motivos") else "")
         rows.append([NOMES_ESC.get(k, k), i, br(x["alt"]["D"], 2), br(x["alt"]["s"], 2), br(r["D"], 2),
@@ -879,7 +879,7 @@ def _completa_unica(doc, p, adot, der, par, perfil, itens, analisadas, esc, por_
     doc.p(f"Verificar a solução de cortina de estacas em balanço (sem tirantes) informada pelo usuário para escavação de "
           f"H = {br(p['H'])} m. Modo solução única: sem otimização, o programa não troca diâmetro, espaçamento, ficha nem "
           "armadura; mostra se a solução passa nos critérios e por quê.")
-    doc.lista(["Cálculo manual: ficha mínima e esforços pelo método completo, deslocamento pela viga sobre apoio "
+    doc.lista(["Cálculo manual: ficha mínima e esforços pelo método completo, deslocamento pelo método da viga sobre apoio "
                "elástico e armadura pela NBR 6118 (seções 3 e 4 e o passo a passo).",
                f"{rot}: " + (motor.descricao_metodo if motor else "não usado nesta rodada (só cálculo manual).")])
     if p.get("obs"):

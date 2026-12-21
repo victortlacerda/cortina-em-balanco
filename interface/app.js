@@ -57,6 +57,7 @@ function campoHTML(c, valor) {
   let inp;
   if (c.tipo === "opcao") {
     inp = el("select", { id: "f_" + c.k });
+    valor = ((ESQ.antigos || {})[c.k] || {})[valor] || valor;   // nomes antigos das opções
     for (const o of c.opcoes) inp.append(el("option", { value: o }, (c.rotulos && c.rotulos[o]) || o));
     inp.value = valor;
   } else {
@@ -189,7 +190,7 @@ function coletar() {
 // campos que só valem com certa opção (ex.: cordoalha × barra) somem quando não se aplicam
 function condicionais() {
   // em cadeia: um campo some quando o campo de que ele depende tem outro valor OU está escondido
-  // (ex.: 'sem viga' esconde 'viga como apoio' e, com ele, o vão da mola)
+  // (ex.: 'sem viga de coroamento' esconde 'viga de coroamento como mola' e, com ele, o vão da mola)
   for (let passo = 0; passo < 4; passo++) {
     for (const c of ESQ.campos) {
       if (!c.se) continue;
@@ -236,7 +237,7 @@ function exemplo(p) {
   for (let k = 0; k < 100; k++) { const z = (k + 0.5) * H / 100; let acc = 0, ph = 30;
     for (const c of cams) { acc += num(c.espessura, 1); if (z < acc) { ph = num(c.phi, 30); break; } ph = num(c.phi, 30); }
     phi += ph / 100; }
-  const comViga = p.viga_topo === "com viga" || (p.viga_topo || "").startsWith("comparar");
+  const comViga = p.viga_topo === "com viga de coroamento" || p.viga_topo === "com viga" || (p.viga_topo || "").startsWith("comparar");
   const fu = unica ? num(p.u_ficha, 0) : 0;
   return { H, D: fu > 0 ? fu : num(p.ficha_min, 2), De, s: se, phi, comViga, cams, unica, fichaUsuario: fu > 0 };
 }
@@ -313,7 +314,7 @@ function corteSVG(p, ex) {
       const xa = X(-b / 2), ya = Y(h / 2);
       s += `<polyline points="${xa},${ya} ${xa - 5},${ya - 4} ${xa - 9},${ya + 4} ${xa - 13},${ya - 4} ${xa - 17},${ya + 4} ${xa - 21},${ya}" fill="none" stroke="${VERM}" stroke-width="1.4"/>`;
       s += `<line x1="${xa - 22}" y1="${ya - 9}" x2="${xa - 22}" y2="${ya + 9}" stroke="${VERM}" stroke-width="2"/>`;
-      s += `<text x="${xa - 26}" y="${ya - 12}" font-size="10" fill="${VERM}" text-anchor="end">viga = mola</text>`;
+      s += `<text x="${xa - 26}" y="${ya - 12}" font-size="10" fill="${VERM}" text-anchor="end">viga de coroamento = mola</text>`;
     }
   }
   s += `<circle cx="${X(0)}" cy="${Y(zO)}" r="4" fill="#fff" stroke="#000"/>`;
@@ -456,7 +457,7 @@ function mostrarResultado(rs) {
   d.append(links);
   const esc = el("div", { class: "escolhas" });
   const unicaR = Object.keys(rs.escolhas || {}).some((k) => k.startsWith("solucao_unica"));
-  const tit = unicaR ? { solucao_unica: "Solução avaliada", solucao_unica_2: "Solução avaliada (outra viga)" }
+  const tit = unicaR ? { solucao_unica: "Solução avaliada", solucao_unica_2: "Solução avaliada (outra opção de viga de coroamento)" }
     : { mais_economica: "Mais econômica", equilibrada: "Equilibrada", mais_conservadora: "Mais conservadora" };
   for (const k of Object.keys(tit)) {
     const e = rs.escolhas[k];

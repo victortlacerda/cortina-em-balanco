@@ -39,8 +39,8 @@ Opções do cortina-e-muro, escolhidas para ficar igual aos apps:
 |---|---|
 | Ficha mínima, método completo (passivo / 1,5) | D_min = 6,23 m; ficha adotada 6,50 m |
 | Ponto de rotação | z_O = 11,61 m (5,61 m abaixo do fundo) |
-| Momento máximo por estaca (s = 1,00 m) | 447,5 kN·m (método completo); 358,2 kN·m (viga sobre apoio elástico) |
-| Deslocamento máximo (viga sobre apoio elástico) | 29,6 mm (δ/H = 0,49 %, no limite de 0,50 %) |
+| Momento máximo por estaca (s = 1,00 m) | 447,5 kN·m (método completo); 358,2 kN·m (método da viga sobre apoio elástico) |
+| Deslocamento máximo (método da viga sobre apoio elástico) | 29,6 mm (δ/H = 0,49 %, no limite de 0,50 %) |
 | Armadura | 24 φ 16 mm |
 
 O cortina-e-muro deu **Z = 5,89 m** com estes dados (conferido ao abrir o arquivo). Ele calcula a ficha pela folha:
@@ -52,7 +52,7 @@ abaixo dele. Parte da diferença vem do método.
 - Ficha: Z do cortina-e-muro × D_min dos apps.
 - Empuxos e diagramas: momento máximo e onde ele ocorre, e o cortante.
 - FS global do Slide × FS (ΣMsf) do PLAXIS.
-- Deslocamento no topo: PLAXIS × viga sobre apoio elástico. O Slide não calcula deslocamento.
-- Momento na estaca: PLAXIS × método completo × viga.
+- Deslocamento no topo: PLAXIS × método da viga sobre apoio elástico. O Slide não calcula deslocamento.
+- Momento na estaca: PLAXIS × método completo × método da viga sobre apoio elástico.
 
 Para refazer estes arquivos depois de mudar os dados: `python exemplos/caso_padrao_comparacao/gerar_caso_padrao.py`.

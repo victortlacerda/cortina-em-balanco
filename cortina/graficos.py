@@ -7,7 +7,7 @@
     sensibilidade_programa(analisadas, por_id, p, arq)   FS, δ/H e M_d/M_Rd × parâmetro (calculadas no programa)
 
 Todos devolvem o caminho do PNG (ou None quando faltam dados) e não inventam números: usam o cálculo manual,
-a viga sobre apoio elástico e o que o programa devolveu.
+o método da viga sobre apoio elástico e o que o programa devolveu.
 """
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def esforcos_estaca(item, p, curvas_prog, arquivo):
                        "k", "--"))
     if w:
         sg = _sinal(w["M"])
-        series.append(("viga sobre apoio elástico", w["z"], [sg * v * s for v in w["V"]], [sg * m * s for m in w["M"]],
+        series.append(("método da viga sobre apoio elástico", w["z"], [sg * v * s for v in w["V"]], [sg * m * s for m in w["M"]],
                        EF.CORES[0], "-"))
     for k, (rot, c) in enumerate(curvas_prog):
         if c.get("M"):
@@ -152,7 +152,7 @@ def esforcos_estaca(item, p, curvas_prog, arquivo):
     return _salvar(fig, arquivo)
 
 
-# ------------------------------------------------------------------ viga sobre apoio elástico completa
+# ------------------------------------------------------------------ método da viga sobre apoio elástico completa
 def viga_completa(item, curvas_prog, arquivo):
     """Deslocamento, momento, cortante e pressões do solo, por metro de cortina."""
     r = item["manual"]
@@ -164,10 +164,10 @@ def viga_completa(item, curvas_prog, arquivo):
     H = r["H"]
     fig, axs = plt.subplots(1, 4, figsize=(13, 6.4), sharey=True)
     a1, a2, a3, a4 = axs
-    a1.plot(w["u_mm"], w["z"], color=EF.CORES[0], lw=1.6, label="viga sobre apoio elástico")
+    a1.plot(w["u_mm"], w["z"], color=EF.CORES[0], lw=1.6, label="método da viga sobre apoio elástico")
     sg = _sinal(w["M"])
-    a2.plot([sg * m for m in w["M"]], w["z"], color=EF.CORES[0], lw=1.6, label="viga")
-    a3.plot([sg * v for v in w["V"]], w["z"], color=EF.CORES[0], lw=1.6, label="viga")
+    a2.plot([sg * m for m in w["M"]], w["z"], color=EF.CORES[0], lw=1.6, label="método da viga sobre apoio elástico")
+    a3.plot([sg * v for v in w["V"]], w["z"], color=EF.CORES[0], lw=1.6, label="método da viga sobre apoio elástico")
     if g:
         sm = _sinal(g["M"])
         a2.plot([sm * m for m in g["M"]], g["z"], color="k", ls="--", lw=1.3, label="método completo")
@@ -181,8 +181,8 @@ def viga_completa(item, curvas_prog, arquivo):
             if c.get("Q"):
                 a3.plot([sp * q for q in c["Q"]], c["z"], color=cor, lw=1.4, label=rot)
     if w.get("p_atras"):
-        a4.plot(w["p_atras"], w["z"], color=EF.VERMELHO, lw=1.5, label="solo atrás (viga)")
-        a4.plot([-x for x in w["p_frente"]], w["z"], color=EF.VERDE, lw=1.5, label="solo na frente (viga)")
+        a4.plot(w["p_atras"], w["z"], color=EF.VERMELHO, lw=1.5, label="solo atrás (método da viga sobre apoio elástico)")
+        a4.plot([-x for x in w["p_frente"]], w["z"], color=EF.VERDE, lw=1.5, label="solo na frente (método da viga sobre apoio elástico)")
         if g:
             a4.plot(g["sa_b"], g["z"], color=EF.VERMELHO, lw=0.8, ls=":", label="limite ativo atrás")
             a4.plot([-x for x in g["sp_f"]], g["z"], color=EF.VERDE, lw=0.8, ls=":", label="limite passivo na frente")
@@ -195,7 +195,7 @@ def viga_completa(item, curvas_prog, arquivo):
         a.legend(fontsize=7, loc="lower left")
     a1.invert_yaxis()
     a1.set_ylabel("profundidade (m)")
-    fig.suptitle(f"Viga sobre apoio elástico-plástico: δ máx {br(w['u_max_mm'], 1)} mm (δ/H = {br(w['delta_H_pct'], 3)} %), "
+    fig.suptitle(f"Método da viga sobre apoio elástico (molas elastoplásticas): δ máx {br(w['u_max_mm'], 1)} mm (δ/H = {br(w['delta_H_pct'], 3)} %), "
                  f"M máx {br(w['M_max_m'], 1)} kN·m/m, V máx {br(w['V_max_m'], 1)} kN/m", fontsize=10, x=0.02, ha="left")
     return _salvar(fig, arquivo)
 
@@ -208,7 +208,7 @@ def _margem_mom(r):
 
 METRICAS_TRIAGEM = [
     ("custo (R$/m)", lambda x: x["manual"]["custo"]["total"]),
-    ("δ/H pela viga (%)", lambda x: (x.get("viga") or {}).get("delta_H_pct")),
+    ("δ/H pelo método da viga\nsobre apoio elástico (%)", lambda x: (x.get("viga") or {}).get("delta_H_pct")),
     ("momento M_k por estaca (kN·m)", lambda x: x["manual"]["M_k"]),
     ("armadura (kg por m de cortina)", lambda x: x["manual"]["armadura"]["kg_m"] / x["alt"]["s"]),
     ("M_d / M_Rd", lambda x: _margem_mom(x["manual"])),
@@ -262,12 +262,12 @@ def sensibilidade_triagem(itens, pasta, prefixo="triagem"):
             if rot == "M_d / M_Rd":
                 a.axhline(1.0, color=EF.VERMELHO, ls="--", lw=0.9)
         axs[0].legend(fontsize=7.5)
-        fixo_txt = ", ".join(f"{k} = {br(v, 2) if isinstance(v, float) else ('com viga' if v else 'sem viga') if k == 'viga_topo' else v}"
+        fixo_txt = ", ".join(f"{k} = {br(v, 2) if isinstance(v, float) else ('com viga de coroamento' if v else 'sem viga de coroamento') if k == 'viga_topo' else v}"
                              for k, v in fixos.items() if k not in (px, serie))
         fig.suptitle(f"Triagem: resultados × {ROT[px]} (uma curva para cada {serie}; fixos: {fixo_txt})",
                      fontsize=10, x=0.02, ha="left")
         arq = _salvar(fig, Path(pasta) / f"{prefixo}_x_{px}.png")
-        out.append((arq, f"Triagem: custo, deslocamento pela viga, momento, armadura, M_d/M_Rd e ficha em função de "
+        out.append((arq, f"Triagem: custo, deslocamento pelo método da viga sobre apoio elástico, momento, armadura, M_d/M_Rd e ficha em função de "
                          f"{ROT[px]}, uma curva para cada {'diâmetro' if serie == 'D' else 'espaçamento'} ({fixo_txt})."))
     if len({x["alt"]["viga_topo"] for x in itens}) > 1:
         fig, ax = plt.subplots(figsize=(8, 4.5))
@@ -277,12 +277,12 @@ def sensibilidade_triagem(itens, pasta, prefixo="triagem"):
             mins = {}
             for d, c in pts:
                 mins[d] = min(c, mins.get(d, c))
-            ax.plot(list(mins), list(mins.values()), marker=EF.MARCAS[k], color=EF.CORES[k], label="com viga" if vg else "sem viga")
+            ax.plot(list(mins), list(mins.values()), marker=EF.MARCAS[k], color=EF.CORES[k], label="com viga de coroamento" if vg else "sem viga de coroamento")
         ax.set_xlabel(ROT["D"])
         ax.set_ylabel("menor custo (R$/m)")
         ax.grid(alpha=0.3)
         ax.legend()
-        out.append((_salvar(fig, Path(pasta) / f"{prefixo}_x_viga.png"),
+        out.append((_salvar(fig, Path(pasta) / f"{prefixo}_x_viga_coroamento.png"),
                     "Triagem: menor custo por diâmetro, com e sem viga de coroamento."))
     return out
 

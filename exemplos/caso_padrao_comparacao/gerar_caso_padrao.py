@@ -30,8 +30,8 @@ def projeto_app(programa, ficha):
                  f"sem água, FS do passivo 1,5, estaca D = {D_EST:.2f} m a cada {S_EST:.2f} m, sem viga.",
              modo=E.MODO_UNICA, tipo_memoria="completa e simplificada",
              H=H, q=Q, q_x1=0.0, q_x2=30.0, zw=30.0, camadas=CAMADAS, sondagem=[],
-             u_D=D_EST, u_s=S_EST, u_ficha=ficha, viga_topo="sem viga", FS_passivo=FS_P,
-             v_D=f"{D_EST}", v_s=f"{S_EST}", v_folga_ficha="0")
+             u_D=D_EST, u_s=S_EST, u_ficha=ficha, viga_topo="sem viga de coroamento", FS_passivo=FS_P,
+             v_D="0.6, 0.7, 0.8, 0.9, 1.0", v_s="0.8, 1.0, 1.2, 1.4", v_folga_ficha="0, 0.5")
     return p
 
 

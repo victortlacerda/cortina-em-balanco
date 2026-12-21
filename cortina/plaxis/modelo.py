@@ -231,8 +231,8 @@ class CortinaPlaxis:
         if k:
             def _mola():
                 mm = g.anchormat()
-                definir(log, mm, "Identification", "Viga_topo")
-                opcional(log, "MaterialType viga topo", lambda: definir(log, mm, "MaterialType", "Elastic", ("Elasticity",)))
+                definir(log, mm, "Identification", "Viga_coroamento")
+                opcional(log, "MaterialType viga de coroamento", lambda: definir(log, mm, "MaterialType", "Elastic", ("Elasticity",)))
                 definir(log, mm, "EA", float(k))
                 definir(log, mm, "Lspacing", 1.0, ("LSpacing",))
                 fa = achar(tentar(log, "fixed-end anchor", lambda: g.fixedendanchor((0.0, 0.0)),
@@ -241,7 +241,7 @@ class CortinaPlaxis:
                 opcional(log, "direção y", lambda: definir(log, fa, "Direction_y", 0.0, ("Directiony",)))
                 opcional(log, "comprimento equivalente", lambda: definir(log, fa, "EquivalentLength", 1.0,
                                                                          ("Equivalent_length", "Lequivalent")))
-                tentar(log, "material viga topo", lambda: fa.setproperties("Material", mm),
+                tentar(log, "material viga de coroamento", lambda: fa.setproperties("Material", mm),
                        lambda: setattr(fa, "Material", mm))
                 return fa
             self.mola_topo = opcional(log, f"viga de coroamento como mola no topo (k = {k:.0f} kN/m/m) [não testado]", _mola)

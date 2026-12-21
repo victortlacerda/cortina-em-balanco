@@ -14,7 +14,7 @@ Padfield e Mair, 1984), com N camadas e água, sem o acréscimo empírico de 20 
 3. para cada ficha D (passo 0,01 m) acha z_O pelo equilíbrio de forças, ∫p dz = 0, e confere os momentos em torno
    da ponta, ∫p·(H + D − z) dz ≤ 0; a ficha mínima é a menor D que fecha os dois equilíbrios;
 4. momento máximo no ponto de cortante nulo (acima de O), M = ∫∫p₁ dz dz, por metro de cortina;
-5. deslocamento e momento também pela viga sobre apoio elástico (viga.py) e armadura (armadura.py).
+5. deslocamento e momento também pelo método da viga sobre apoio elástico (viga.py) e armadura (armadura.py).
 Unidades kN, m, kPa; z positivo para baixo a partir do topo; p > 0 empurra a cortina para a escavação.
 """
 from __future__ import annotations
@@ -173,7 +173,7 @@ def avaliar(perfil, alt, par):
     Mk = max(r["M_manual"], M_viga, M_prog)
     r["M_k"] = round(Mk, 1)
     r["M_k_origem"] = ("programa de cálculo (correção)" if M_prog >= max(r["M_manual"], M_viga) and M_prog else
-                       "viga sobre apoio elástico" if M_viga > r["M_manual"] else "cálculo manual (método completo)")
+                       "método da viga sobre apoio elástico" if M_viga > r["M_manual"] else "cálculo manual (método completo)")
     Md = par["gamma_f"] * Mk
     arm = ARM.dimensionar(D_est, Md, par)
     if arm.get("descarte"):

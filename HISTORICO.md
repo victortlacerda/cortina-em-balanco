@@ -68,3 +68,11 @@ Pedido do Victor: opção de memória simplificada e de rodar sem o otimizador, 
 Pedido do Victor: "Viga de coroamento no topo" passa a vir como **sem viga** nos projetos novos. Os exemplos
 salvos continuam com viga (valor gravado no projeto).
 - Modo de cálculo e memória a gerar saíram da seção 1 e ficam na seção **Calcular**, junto dos botões (pedido do Victor, 20/12/2026).
+
+## Nomes padronizados: método da viga sobre apoio elástico × viga de coroamento (21/12/2026)
+- Em todo o app, memórias, gráficos e README: **método da viga sobre apoio elástico** para o cálculo de
+  deslocamento e momento da triagem (Winkler, molas de Schmitt) e **viga de coroamento** para a viga no topo
+  das estacas. Nada mais aparece só como "viga".
+- Opções do campo viga_topo: "com viga de coroamento", "sem viga de coroamento", "comparar com e sem viga de
+  coroamento". Projetos salvos com os nomes antigos ("com viga", "sem viga", "comparar com e sem") continuam
+  abrindo (o app e o cálculo convertem). Material do PLAXIS: Viga_coroamento. Testes falsos OK.

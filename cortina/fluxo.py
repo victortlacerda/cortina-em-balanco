@@ -67,16 +67,16 @@ def ler_json(caminho, padrao=None):
 
 def verificar(res, item, p, par):
     """Critérios comuns sobre o resultado normalizado de um motor. Usa o deslocamento e o momento do programa quando
-    ele der (PLAXIS) e os da viga sobre apoio elástico quando não (Slide). Momento: M_k (programa ou viga) · γf ≤ M_Rd
+    ele der (PLAXIS) e os do método da viga sobre apoio elástico quando não (Slide). Momento: M_k (programa ou viga) · γf ≤ M_Rd
     da armadura adotada na alternativa."""
     w = item.get("viga") or {}
     r = item["manual"]
     v = {"FS": res.get("FS"), "motivos": list(res.get("motivos") or []), "avisos": list(res.get("avisos") or [])}
-    v["delta_fonte"] = "programa" if res.get("delta_H_pct") is not None else "viga sobre apoio elástico"
+    v["delta_fonte"] = "programa" if res.get("delta_H_pct") is not None else "método da viga sobre apoio elástico"
     v["delta_H_pct"] = res.get("delta_H_pct") if res.get("delta_H_pct") is not None else w.get("delta_H_pct")
     v["u_max_mm"] = res.get("u_max_mm") if res.get("u_max_mm") is not None else w.get("u_max_mm")
     v["M_max"] = res.get("M_max") if res.get("M_max") is not None else w.get("M_max_estaca")
-    v["M_fonte"] = "programa" if res.get("M_max") is not None else "viga sobre apoio elástico"
+    v["M_fonte"] = "programa" if res.get("M_max") is not None else "método da viga sobre apoio elástico"
     v["M_Rd"] = r["M_Rd"]
     v["M_d"] = round(par["gamma_f"] * v["M_max"], 1) if v["M_max"] else None
     v["recalque_mm"] = res.get("recalque_mm")
@@ -182,7 +182,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
         raise ValueError("Nenhuma alternativa fecha no cálculo manual. Aumente as listas (diâmetros, espaçamentos), "
                          "a ficha máxima, a taxa máxima de armadura ou o vão livre máximo, e confira os parâmetros "
                          "do solo. Motivos: " + "; ".join(f"{k}: {n}" for k, n in A.ESTATISTICA_TRIAGEM.get("descartes", {}).items()))
-    etapa("2. Deslocamento por viga sobre apoio elástico")
+    etapa("2. Deslocamento pelo método da viga sobre apoio elástico")
 
     def avanco(k, n, dt):
         falta = dt / k * (n - k)
@@ -319,7 +319,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
         x = por_id.get(i)
         if not x:
             return None
-        return "com viga" if x["alt"].get("viga_topo") else "sem viga"
+        return "com viga de coroamento" if x["alt"].get("viga_topo") else "sem viga de coroamento"
 
     def fam_D(i):
         x = por_id.get(i)
@@ -330,7 +330,7 @@ def executar(projeto, motor=None, log=print, so_triagem=False, progresso=None, a
         for k, x in enumerate(itens):
             esc["solucao_unica" + (f"_{k + 1}" if k else "")] = x["alt"]["id"]
     familias = {}
-    for fn, nome in ((fam_viga, "viga"), (fam_D, "diâmetro")):
+    for fn, nome in ((fam_viga, "viga de coroamento"), (fam_D, "diâmetro")):
         if unica:
             break
         if len({fn(l["id_alt"]) for l in linhas} - {None}) > 1:
@@ -469,7 +469,7 @@ def desenhar(p, esc, por_id, analisadas, pasta, log):
                      "Empuxos de Rankine atrás e na frente da cortina e resultantes acumuladas, por metro de cortina."),
                     ("deslocamento_momento", lambda arq: GR.viga_completa(item, curvas_prog, arq),
                      "Deslocamento horizontal, momento, cortante e pressões do solo ao longo da estaca, por metro de "
-                     "cortina: viga sobre apoio elástico, método completo e programa de cálculo."),
+                     "cortina: método da viga sobre apoio elástico, método completo e programa de cálculo."),
                     ("forcas_estaca", lambda arq: GR.esforcos_estaca(item, p, curvas_prog, arq),
                      "Forças em uma estaca: horizontal (cortante), momento fletor com o limite M_Rd/γf e força normal "
                      "(compressão pelo peso próprio; do programa quando houver).")):
@@ -501,7 +501,7 @@ def montar_resumo(p, programa, itens, total, analisadas, esc, por_id, arqs, past
             tab.append({"id": x["alt"]["id"], "id_alt": x["alt"]["id"], "variante": "triagem", "rodada": 0,
                         "descricao": x["descricao"], "custo": x["manual"]["custo"]["total"], "FS": None,
                         "delta_H_pct": w.get("delta_H_pct"), "u_max_mm": w.get("u_max_mm"),
-                        "delta_fonte": "viga sobre apoio elástico", "M_max": w.get("M_max_estaca"),
+                        "delta_fonte": "método da viga sobre apoio elástico", "M_max": w.get("M_max_estaca"),
                         "aprovado": None, "motivos": x["manual"]["motivos"]})
     return {"programa": programa, "nome": p["nome"], "pasta": rel(pasta), "combinacoes": total, "fecham": len(itens),
             "analisadas": tab, "escolhas": {k: {"id": v, "descricao": (por_id.get(v) or {}).get("descricao", "")}

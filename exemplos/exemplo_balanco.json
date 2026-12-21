@@ -18,7 +18,7 @@
  "alfa_E": 1.0,
  "gamma_concreto": 25.0,
  "vao_livre_max": 1.0,
- "viga_topo": "com viga",
+ "viga_topo": "com viga de coroamento",
  "b_viga": 0.8,
  "h_viga": 0.6,
  "viga_apoio": "não considerar",

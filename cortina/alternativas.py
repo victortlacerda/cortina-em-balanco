@@ -1,9 +1,9 @@
 """Geração e escolha das alternativas de cortina em balanço (comum ao PLAXIS e ao Slide).
 
 1. triagem(): todas as combinações das listas "Alternativas a estudar" (diâmetro, espaçamento, folga da ficha,
-   viga), cada uma dimensionada à mão (manual.avaliar: ficha, momento, viga sobre apoio elástico, armadura e
+   viga), cada uma dimensionada à mão (manual.avaliar: ficha, momento, método da viga sobre apoio elástico, armadura e
    custo). Descarta as que não fecham (ficha acima da máxima, armadura que não cabe, s < D...).
-2. deslocamento(): a viga sobre apoio elástico já é calculada em manual.avaliar; aqui só é copiada para o item.
+2. deslocamento(): o método da viga sobre apoio elástico já é calculado em manual.avaliar; aqui só é copiada para o item.
 3. selecionar(): fronteira de Pareto custo × robustez; leva ao programa a mais barata, a mais robusta, a melhor
    de cada diâmetro e outras espalhadas na fronteira.
 4. corrigir(): versões das reprovadas no programa, com acréscimos calculados.
@@ -34,7 +34,7 @@ def ident(alt):
 
 def descrever(alt, r):
     a = r["armadura"]
-    vt = "com viga" if alt.get("viga_topo") else "sem viga"
+    vt = "com viga de coroamento" if alt.get("viga_topo") else "sem viga de coroamento"
     txt = (f"{vt}, D = {alt['D']:.2f} m a cada {alt['s']:.2f} m, ficha {r['D']:.1f} m (L = {r['H'] + r['D']:.1f} m), "
            f"{a['n']} φ {a['phi']:g} mm (ρ = {a['rho_pct']:.2f} %)")
     return re.sub(r"(\d)\.(\d)", r"\1,\2", txt)
@@ -71,7 +71,7 @@ def deslocamento(itens, perfil=None, par=None, kh=None, log=print, **_):
     for x in itens:
         x["viga"] = x["manual"].get("viga")
     n = sum(1 for x in itens if x.get("viga"))
-    log(f"Deslocamento por viga sobre apoio elástico: {n} alternativa(s).")
+    log(f"Deslocamento pelo método da viga sobre apoio elástico: {n} alternativa(s).")
 
 
 def pareto(itens):

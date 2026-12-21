@@ -120,7 +120,7 @@ def plaxis(caso_dir: Path):
     _na(ax, caso.get("nivel_agua"))
     _sobrecarga(ax, caso.get("sobrecarga"))
     if caso.get("mola_topo"):
-        ax.text(-0.4, 0.2, f"mola da viga k = {br(caso['mola_topo'], 0)} kN/m/m", ha="right", fontsize=7.5)
+        ax.text(-0.4, 0.2, f"mola da viga de coroamento k = {br(caso['mola_topo'], 0)} kN/m/m", ha="right", fontsize=7.5)
     for et in caso["escavacao"]:
         ax.plot([xmin, 0], [et["cota"], et["cota"]], color="#606060", lw=0.5, ls=":")
     ax.set_aspect("equal")

@@ -40,7 +40,7 @@ GRUPOS = [
      "acima da ponta, com contra-empuxo abaixo dele)."),
     ("armadura", "8. Armadura da estaca (NBR 6118)",
      "A armadura longitudinal de cada alternativa é dimensionada pelo programa à flexão simples (seção circular, "
-     "ELU da NBR 6118) para o maior momento entre o cálculo manual, a viga sobre apoio elástico e o programa de "
+     "ELU da NBR 6118) para o maior momento entre o cálculo manual, o método da viga sobre apoio elástico e o programa de "
      "cálculo. Confira os coeficientes e taxas abaixo para o tipo de estaca (NBR 6122)."),
     ("criterios", "9. Critérios de aceitação", "O que a solução precisa atender no programa de cálculo para ser aprovada."),
     ("plaxis", "10. PLAXIS 2D", "Conexão com o PLAXIS 2D Input (servidor de scripts) e opções do modelo de elementos finitos."),
@@ -57,6 +57,9 @@ GRUPOS = [
 ]
 ABA_OTIMIZADOR = {"variar", "selecao", "precos"}
 MODO_TRIAGEM, MODO_UNICA, MODO_OTIM = "só triagem (cálculo manual, sem programa)", "programa sem otimizador (solução única)", "programa com otimizador"
+VIGA_COM, VIGA_SEM, VIGA_COMPARAR = ("com viga de coroamento", "sem viga de coroamento",
+                                 "comparar com e sem viga de coroamento")
+VIGA_ANTIGAS = {"com viga": VIGA_COM, "sem viga": VIGA_SEM, "comparar com e sem": VIGA_COMPARAR}
 MODOS_ANTIGOS = {"otimizador (várias alternativas)": MODO_OTIM, "solução única (eu monto o modelo)": MODO_UNICA}
 
 TIPOS_SOLO = {   # Teixeira e Godoy (1996): E = α · K · N_SPT ; K em MPa
@@ -102,7 +105,7 @@ CAMPOS = [
     C("obs", "projeto", "Observações", "", "", "Opcional. Texto livre copiado na memória.", "txt"),
     C("modo", "projeto", "Modo de cálculo", "", "programa com otimizador",
       "Só triagem: dimensiona à mão todas as combinações da aba Otimizador (sem abrir o Slide/PLAXIS) e gera a "
-      "memória. Programa sem otimizador: você informa D, s, ficha e viga (seções 6 e 7) e essa solução é levada ao "
+      "memória. Programa sem otimizador: você informa D, s, ficha e viga de coroamento (seções 6 e 7) e essa solução é levada ao "
       "Slide/PLAXIS, que calcula e mostra se passa, sem trocar nada. Programa com otimizador: faz a triagem, leva as "
       "melhores alternativas ao Slide/PLAXIS e corrige as reprovadas.", "opcao",
       opcoes=["só triagem (cálculo manual, sem programa)", "programa sem otimizador (solução única)", "programa com otimizador"]),
@@ -159,30 +162,32 @@ CAMPOS = [
       "Distância livre entre duas estacas vizinhas. O solo entre elas precisa se sustentar (arco) ou ser contido por "
       "um fechamento; combinações de diâmetro e espaçamento com vão maior que este são descartadas. 0 = estacas "
       "tangentes (s = D).", minimo=0.0),
-    C("viga_topo", "estaca", "Viga de coroamento no topo (Fixed-end anchor como mola no topo da Plate no PLAXIS)", "", "sem viga",
-      "Viga de concreto que une as cabeças das estacas. 'com viga': entra no custo e pode ser considerada como "
-      "mola no topo (opção seguinte). 'sem viga': nada no topo. 'comparar com e sem': gera as duas famílias e mostra "
-      "lado a lado. Na cortina em balanço por metro (deformação plana) a viga não reduz o momento, a menos que trave "
-      "o topo em pontos fixos (cantos, contrafortes).", "opcao", opcoes=["com viga", "sem viga", "comparar com e sem"]),
-    C("b_viga", "estaca", "Largura da viga de coroamento", "m", 0.80, "Só com viga.", minimo=0.1),
-    C("h_viga", "estaca", "Altura da viga de coroamento", "m", 0.60, "Só com viga.", minimo=0.1),
-    C("viga_apoio", "estaca", "Considerar a viga como mola no topo?", "", "não considerar",
-      "O cálculo é por metro de cortina (deformação plana): no meio de uma cortina longa e reta a viga anda junto com "
+    C("viga_topo", "estaca", "Viga de coroamento no topo (Fixed-end anchor como mola no topo da Plate no PLAXIS)", "", "sem viga de coroamento",
+      "Viga de concreto que une as cabeças das estacas (não confundir com o método da viga sobre apoio elástico, "
+      "usado no cálculo do deslocamento). 'com': entra no custo e pode ser considerada como mola no topo (opção "
+      "seguinte). 'sem': nada no topo. 'comparar com e sem': gera as duas famílias e mostra lado a lado. Na cortina "
+      "em balanço por metro (deformação plana) a viga de coroamento não reduz o momento, a menos que trave o topo em "
+      "pontos fixos (cantos, contrafortes).", "opcao",
+      opcoes=["com viga de coroamento", "sem viga de coroamento", "comparar com e sem viga de coroamento"]),
+    C("b_viga", "estaca", "Largura da viga de coroamento", "m", 0.80, "Só com viga de coroamento.", minimo=0.1),
+    C("h_viga", "estaca", "Altura da viga de coroamento", "m", 0.60, "Só com viga de coroamento.", minimo=0.1),
+    C("viga_apoio", "estaca", "Considerar a viga de coroamento como mola no topo?", "", "não considerar",
+      "O cálculo é por metro de cortina (deformação plana): no meio de uma cortina longa e reta a viga de coroamento anda junto com "
       "as estacas e não trava nada. Ela só segura o topo quando tem onde se apoiar: cantos da escavação ou "
-      "contrafortes. 'não considerar': a favor da segurança (a cortina é um balanço puro). 'mola': a viga vira uma "
-      "mola horizontal no topo, com a rigidez da viga vencendo o vão entre esses pontos (entradas abaixo); entra só "
-      "na viga sobre apoio elástico e no PLAXIS, nunca no cálculo manual da ficha.", "opcao",
+      "contrafortes. 'não considerar': a favor da segurança (a cortina é um balanço puro). 'mola': a viga de coroamento "
+      "vira uma mola horizontal no topo, com a sua rigidez vencendo o vão entre esses pontos (entradas abaixo); entra só "
+      "no método da viga sobre apoio elástico e no PLAXIS, nunca no cálculo manual da ficha.", "opcao",
       opcoes=["não considerar", "mola (vão entre pontos travados)"]),
-    C("L_viga_vao", "estaca", "Viga como mola: vão entre pontos travados", "m", 10.0,
+    C("L_viga_vao", "estaca", "Viga de coroamento como mola: vão entre pontos travados", "m", 10.0,
       "Distância entre os pontos que não se deslocam (cantos, contrafortes). k = c · E·I / L⁴ por metro: cai com L⁴, "
       "então em vãos longos (> 20 m) a mola fica pequena.", minimo=0.5),
-    C("vinculo_viga", "estaca", "Viga como mola: vinculação nos pontos travados", "", "biapoiada",
+    C("vinculo_viga", "estaca", "Viga de coroamento como mola: vinculação nos pontos travados", "", "biapoiada",
       "biapoiada: k = 384·E·I / (5·L⁴) (flecha 5qL⁴/384EI, a favor da segurança). biengastada: k = 384·E·I / L⁴ "
-      "(viga contínua nos cantos, mais rígida).", "opcao", opcoes=["biapoiada", "biengastada"]),
-    C("fator_I_viga", "estaca", "Viga como mola: fator de redução da inércia (fissuração)", "", 0.5,
-      "Multiplica a inércia bruta da viga (I = h · b³ / 12, flexão no plano horizontal). 0,5 é usual para concreto "
+      "(viga de coroamento contínua nos cantos, mais rígida).", "opcao", opcoes=["biapoiada", "biengastada"]),
+    C("fator_I_viga", "estaca", "Viga de coroamento como mola: fator de redução da inércia (fissuração)", "", 0.5,
+      "Multiplica a inércia bruta da viga de coroamento (I = h · b³ / 12, flexão no plano horizontal). 0,5 é usual para concreto "
       "fissurado; 1,0 = seção bruta.", minimo=0.05, maximo=1.0),
-    C("k_viga_informado", "estaca", "Viga como mola: rigidez informada (EA/L do Fixed-end anchor no PLAXIS) (opcional)", "kN/m/m", 0.0,
+    C("k_viga_informado", "estaca", "Viga de coroamento como mola: rigidez informada (EA/L do Fixed-end anchor no PLAXIS) (opcional)", "kN/m/m", 0.0,
       "Se você já tem a rigidez da mola do topo (de um modelo 3D, por exemplo), informe aqui; ela substitui o "
       "cálculo pelo vão. 0 = calcular pelo vão.", minimo=0.0),
     # 7. empuxo e ficha
@@ -257,7 +262,7 @@ CAMPOS = [
       "Por m³ de estaca (π·D²/4 por metro de estaca)."),
     C("pr_aco_kg", "precos", "Armadura longitudinal (CA-50, cortada, dobrada e colocada)", "R$/kg", 9.0, ""),
     C("pr_viga_topo_m3", "precos", "Viga de coroamento (concreto, forma e aço)", "R$/m³", 2500.0,
-      "Custo por m³ de viga; por metro de cortina = b · h · preço."),
+      "Custo por m³ de viga de coroamento; por metro de cortina = b · h · preço."),
     # 13. PLAXIS
     C("plaxis_porta", "plaxis", "Porta do servidor do PLAXIS Input", "", 10000, "Porta definida ao abrir o PLAXIS (padrão 10000).", "int", prog="plaxis"),
     C("plaxis_exe", "plaxis", "Executável do PLAXIS 2D Input", "", r"C:\Program Files\Bentley\Plaxis2D\Plaxis2DXInput.exe",
@@ -324,7 +329,7 @@ CAMPOS = [
 ]
 
 # campos que só fazem sentido com outra escolha (somem da tela e da memória quando não se aplicam)
-_COM_VIGA = {"viga_topo": ["com viga", "comparar com e sem"]}
+_COM_VIGA = {"viga_topo": [VIGA_COM, VIGA_COMPARAR]}
 _MOLA = {"viga_apoio": ["mola (vão entre pontos travados)"]}
 _HS = {"modelos_solo": ["HS", "MC e HS"]}
 SE_EXTRA = {
@@ -396,7 +401,8 @@ def esquema(programa):
                         "aba": "otimizador" if g in ABA_OTIMIZADOR else "entradas"} for g, t, x in grupos],
             "campos": campos,
             "camada_colunas": [{"k": k, "rot": so_programa(r, programa), "un": u, "tipo": t} for k, r, u, t in cols],
-            "tipos_solo": list(TIPOS_SOLO), "padrao": padrao(programa)}
+            "tipos_solo": list(TIPOS_SOLO), "padrao": padrao(programa),
+            "antigos": {"modo": MODOS_ANTIGOS, "viga_topo": VIGA_ANTIGAS}}
 
 
 def _num(v):
@@ -435,6 +441,7 @@ def normalizar(p):
     base = padrao(prog)
     base.update({k: v for k, v in p.items() if v is not None})
     base["modo"] = MODOS_ANTIGOS.get(base.get("modo"), base.get("modo"))
+    base["viga_topo"] = VIGA_ANTIGAS.get(base.get("viga_topo"), base.get("viga_topo"))
     ms = base.get("modelos_solo")
     if isinstance(ms, list) or (isinstance(ms, str) and ms not in MODELOS_SOLO):
         itens = [str(x).upper() for x in (ms if isinstance(ms, list) else lista(ms))]
@@ -624,19 +631,19 @@ def derivados(p):
     Lv, kinf = p.get("L_viga_vao") or 0.0, p.get("k_viga_informado") or 0.0
     modo_v = p.get("viga_apoio", "não considerar")
     if not modo_v.startswith("mola"):
-        add("k_viga", "Mola horizontal da viga no topo", 0.0, "kN/m/m",
-            "não considerada: a viga não trava o topo no cálculo (a favor da segurança)")
+        add("k_viga", "Mola horizontal da viga de coroamento no topo", 0.0, "kN/m/m",
+            "não considerada: a viga de coroamento não trava o topo no cálculo (a favor da segurança)")
     elif kinf > 0:
-        add("k_viga", "Mola horizontal da viga no topo", kinf, "kN/m/m", "informada pelo usuário")
+        add("k_viga", "Mola horizontal da viga de coroamento no topo", kinf, "kN/m/m", "informada pelo usuário")
     else:
         Iv = p["h_viga"] * p["b_viga"] ** 3 / 12 * p.get("fator_I_viga", 0.5)
         EIv = Ecs * 1000 * Iv
         c_, txt = (384 / 5, "384/5") if p.get("vinculo_viga", "biapoiada") == "biapoiada" else (384.0, "384")
         kv = c_ * EIv / Lv ** 4
-        add("k_viga", "Mola horizontal da viga no topo", kv, "kN/m/m",
+        add("k_viga", "Mola horizontal da viga de coroamento no topo", kv, "kN/m/m",
             f"I = fator · h · b³ / 12 = {br(p.get('fator_I_viga', 0.5))} · {br(p['h_viga'])} · {br(p['b_viga'])}³ / 12 = "
-            f"{br(Iv, 5)} m⁴; E·I = {br(EIv, 0)} kN·m²; viga {p.get('vinculo_viga', 'biapoiada')} de vão L = {br(Lv)} m sob carga "
-            f"uniforme: k = {txt} · E·I / L⁴ = {br(kv, 0)} kN/m por metro de cortina (só nas alternativas com viga)")
+            f"{br(Iv, 5)} m⁴; E·I = {br(EIv, 0)} kN·m²; viga de coroamento {p.get('vinculo_viga', 'biapoiada')} de vão L = {br(Lv)} m sob carga "
+            f"uniforme: k = {txt} · E·I / L⁴ = {br(kv, 0)} kN/m por metro de cortina (só nas alternativas com viga de coroamento)")
     # NA no lado escavado
     zwe = max(p["zw"], p["H"])
     add("zw_escavacao", "NA no lado escavado (profundidade)", zwe, "m",
@@ -711,11 +718,11 @@ def parametros(p):
 
 
 def grade(p):
-    """Listas a combinar. viga_topo: 0 = sem viga; 1 = com viga."""
-    op = p.get("viga_topo", "sem viga")
-    vt = [0] if op == "sem viga" else ([1] if op == "com viga" else [0, 1])
+    """Listas a combinar. viga_topo: 0 = sem viga de coroamento; 1 = com viga de coroamento."""
+    op = VIGA_ANTIGAS.get(p.get("viga_topo"), p.get("viga_topo") or VIGA_SEM)
+    vt = [0] if op == VIGA_SEM else ([1] if op == VIGA_COM else [0, 1])
     if p.get("modo") == MODO_UNICA:
         return {"D": [p["u_D"]], "s": [p["u_s"]], "folga_ficha": [0.0], "viga_topo": vt,
                 "ficha_fixa": [p.get("u_ficha") or 0.0]}
     return {"D": sorted(set(p["v_D"])), "s": sorted(set(p["v_s"])), "folga_ficha": sorted(set(p["v_folga_ficha"])),
-            "viga_topo": [0] if op == "sem viga" else ([1] if op == "com viga" else [0, 1])}
+            "viga_topo": vt}
