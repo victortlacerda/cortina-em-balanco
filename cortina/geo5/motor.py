@@ -3,7 +3,9 @@ resultado (fluxo.py).
 
 1. Sheeting Check: método da viga sobre apoio elástico com a escavação em etapas (as mesmas do PLAXIS: de
    esc_passo em esc_passo metros até H). Dá o deslocamento e o momento.
-2. Slope Stability: estabilidade global na escavação final (Spencer, busca circular e poligonal otimizadas), com a
+2. Sheeting Design: ficha necessária na escavação final, com o passivo reduzido por 1/FS do passivo da entrada
+   (o Sheeting Design não importa XML: os dados vão do Sheeting Check por Copy data / Paste data).
+3. Slope Stability: estabilidade global na escavação final (Spencer, busca circular e poligonal otimizadas), com a
    estaca como "anti-slide pile" (cortante V da estaca). O menor FS governa.
 
 Os dois usam o conjunto de configurações "Brasil" do GEO5. O GEO5 não tem API: o programa gera o arquivo GEO5 XML,
@@ -18,6 +20,7 @@ import traceback
 from pathlib import Path
 
 from .. import entrada as E
+from . import design as DS
 from . import global_cortina as GC
 from . import sheeting as S
 from . import talude as TL
@@ -141,6 +144,18 @@ def normalizar(res, p):
          f"δ/H = {br(out['delta_H_pct'], 3)} %" if us else "", ""],
         ["Sheeting Check: momento máximo (todas as etapas)", f"{br(max(ms), 1)} kN·m/m" if ms else "-",
          f"{br(out['M_max'], 1)} kN·m por estaca" if ms else "", ""]]
+    ds = res.get("design") or {}
+    if ds.get("ficha_nec") is not None:
+        folga = caso["D"] - ds["ficha_nec"]
+        out["ficha_geo5"] = ds["ficha_nec"]
+        out["linhas_memoria"].append(
+            [f"Sheeting Design: ficha necessária (passivo × {br(ds.get('coef'), 2)})", f"{br(ds['ficha_nec'], 2)} m",
+             f"ficha adotada {br(caso['D'], 2)} m", "ok" if folga >= -0.005 else "menor que a necessária"])
+        if folga < -0.005:
+            out["avisos"].append(f"GEO5 Sheeting Design: ficha necessária {br(ds['ficha_nec'], 2)} m, maior que a "
+                                 f"adotada ({br(caso['D'], 2)} m)")
+    elif ds.get("erro"):
+        out["avisos"].append(f"GEO5 Sheeting Design não calculou a ficha: {ds['erro'][:200]}")
     for a in gl:
         out["linhas_memoria"].append([f"Slope Stability: análise {a['n']} ({a['superficie']}, {a.get('metodo') or 'Spencer'})",
                                       f"FS = {br(a['FS'], 2)}" if a.get("FS") else "sem FS",
@@ -153,7 +168,7 @@ class MotorGeo5:
     nome = "geo5"
     rotulo = "GEO5 2024"
     descricao_metodo = ("GEO5 Sheeting Check (método da viga sobre apoio elástico, escavação em etapas) para "
-                        "deslocamento e momento; GEO5 Slope Stability (Spencer, busca circular e poligonal otimizadas) "
+                        "deslocamento e momento; GEO5 Sheeting Design para a ficha necessária (passivo reduzido por 1/FS); GEO5 Slope Stability (Spencer, busca circular e poligonal otimizadas) "
                         "para o FS global na escavação final. Configuração \"Brasil\" do GEO5.")
     limitacoes = ["GEO5 Sheeting Check: a cortina de estacas entra como parede retangular de concreto com o mesmo EI "
                   "por metro (o GEO5 lê só o EI e o E na viga sobre apoio elástico).",
@@ -165,7 +180,7 @@ class MotorGeo5:
 
     def abrir(self, p, log):
         self.pasta_exe = pasta_geo5(p)
-        for exe in ("SheetingCheck_5_EN.exe", "SlopeStability_5_EN.exe"):
+        for exe in ("SheetingCheck_5_EN.exe", "SheetingDesign_5_EN.exe", "SlopeStability_5_EN.exe"):
             if not (Path(self.pasta_exe) / exe).exists():
                 raise RuntimeError(f"Não achei o GEO5 em {self.pasta_exe} ({exe}). Indique a pasta com --geo5.")
         log(f"GEO5 2024 em {self.pasta_exe}")
@@ -180,7 +195,8 @@ class MotorGeo5:
 
     def premissas(self, p, der):
         return [
-            ["Programa", "GEO5 2024: Sheeting Check e Slope Stability, por arquivo GEO5 XML", "sem API oficial"],
+            ["Programa", "GEO5 2024: Sheeting Check, Sheeting Design e Slope Stability, por arquivo GEO5 XML "
+             "(o Sheeting Design recebe os dados do Sheeting Check por Copy data / Paste data)", "sem API"],
             ["Configuração (Settings)", "\"Brasil\" do GEO5: concreto NBR 6118-2014, empuxo ativo Coulomb, passivo "
              "Mazindrani (Rankine), FS global 1,50", "GEO5"],
             ["Solos", "γ, γsat, c, φ, ν e Eoed de cada camada; δ = 0 (parede lisa, como o Rankine do app); "
@@ -190,7 +206,10 @@ class MotorGeo5:
             ["Parede (Geometry)", "RC rectangular wall com o mesmo EI por metro da estaca da alternativa: "
              f"t = (12·EI/E)^(1/3), E = {br(der['Ecs'], 0)} MPa", "seção 3"],
             ["Etapas", f"escavação de {br(_padrao(p, 'esc_passo'))} em {br(_padrao(p, 'esc_passo'))} m até H",
-             "entrada (as mesmas do PLAXIS)"],
+             "entrada"],
+            ["Ficha (Sheeting Design)", "escavação final até H; Coeff. of reduction of passive pressure = 1/FS do "
+             f"passivo = 1/{br(p['FS_passivo'])}; dados levados do Sheeting Check por Copy data / Paste data",
+             "entrada"],
             ["Água", "NA atrás no zw; na frente, no fundo da escavação de cada etapa (se acima)", "seção 3"],
             ["Estabilidade global", "Slope Stability, Spencer, superfície circular e poligonal com otimização; estaca "
              "como anti-slide pile (cortante V e espaçamento da alternativa)", "regra do app"],
@@ -203,6 +222,14 @@ class MotorGeo5:
         res = _ler(dest / "resultados.json")
         if res and res.get("status") == "OK":
             log(f"    {ident}: já calculado")
+            if "design" not in res:                  # resultado de versão sem o Sheeting Design: só ele
+                self.progresso(f"{ident}: Sheeting Design (ficha)")
+                try:
+                    res["design"] = DS.rodar_design(res["caso"], dest, self.pasta_exe, p["FS_passivo"], log)
+                except Exception as e:  # noqa: BLE001
+                    res["design"] = {"erro": f"{type(e).__name__}: {e}"}
+                (dest / "resultados.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str),
+                                                      encoding="utf-8")
         else:
             caso = caso_geo5(p, item, der)
             res = {"id": ident, "caso": caso, "status": "FALHOU"}
@@ -210,6 +237,11 @@ class MotorGeo5:
             try:
                 self.progresso(f"{ident}: Sheeting Check (etapas)")
                 res["sheeting"] = rodar_sheeting(caso, dest, self.pasta_exe, log)
+                self.progresso(f"{ident}: Sheeting Design (ficha)")
+                try:
+                    res["design"] = DS.rodar_design(caso, dest, self.pasta_exe, p["FS_passivo"], log)
+                except Exception as e:  # noqa: BLE001
+                    res["design"] = {"erro": f"{type(e).__name__}: {e}"}
                 self.progresso(f"{ident}: Slope Stability (estabilidade global)")
                 modelo = GC.modelo_global(p, caso, der)
                 res["modelo_global"] = modelo

@@ -148,7 +148,7 @@ function montarFormulario(proj) {
 let abaAtual = "entradas";
 function botoesModo() {
   const modo = ($("#f_modo") || {}).value || "";
-  const nome = PROG === "plaxis" ? "PLAXIS 2D" : "Slide";
+  const nome = ({ plaxis: "PLAXIS 2D", slide: "Slide", geo5: "GEO5 2024" })[PROG] || PROG;
   const tri = modo.startsWith("só triagem");
   $("#bt-triagem").hidden = !tri;
   $("#bt-rodar").hidden = tri;
@@ -504,7 +504,7 @@ async function iniciar() {
   ESQ = await api("/api/esquema");
   PROG = ESQ.programa;
   document.body.classList.add(PROG);
-  const nome = PROG === "plaxis" ? "PLAXIS 2D" : "Slide";
+  const nome = ({ plaxis: "PLAXIS 2D", slide: "Slide", geo5: "GEO5 2024" })[PROG] || PROG;
   $("#titulo").textContent = `Cortina em balanço · ${nome}`;
   document.title = `Cortina em balanço · ${nome}`;
   $("#bt-rodar").textContent = `Rodar no ${nome}`;
