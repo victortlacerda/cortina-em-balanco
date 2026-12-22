@@ -27,7 +27,7 @@
       cam.className = "cotas-camada";
       div.style.position = "relative";
       div.append(cam);
-    }
+    }    // não mover a camada no DOM: mover tira o foco da caixa em edição (desenhar() já põe o SVG antes dela)
     const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), rd = div.getBoundingClientRect();
     const ex = r.width / vb.width, ey = r.height / vb.height;
     const vistas = new Set();
@@ -68,11 +68,18 @@
     cam.querySelectorAll(".cota").forEach((k) => { if (!vistas.has(k.dataset.cota)) k.remove(); });
   }
 
+  const ultimas = new WeakMap();
+  const obs = typeof ResizeObserver !== "undefined"
+    ? new ResizeObserver((es) => es.forEach((e) => { const c = ultimas.get(e.target); if (c) sobrepor(e.target, c); }))
+    : null;
+
   function desenhar(div, svgTexto, cotas) {
     const velho = div.querySelector(":scope > svg");
     const t = document.createElement("template");
     t.innerHTML = svgTexto.trim();
     if (velho) velho.replaceWith(t.content.firstElementChild); else div.prepend(t.content.firstElementChild);
+    if (obs && !ultimas.has(div)) obs.observe(div);     // a janela mudou de largura: recoloca as caixinhas
+    ultimas.set(div, cotas);
     sobrepor(div, cotas);
   }
 
