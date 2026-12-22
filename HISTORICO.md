@@ -85,3 +85,34 @@ Pedido do Victor: legendas atrapalhavam as curvas e só o momento máximo tinha 
 - O máximo (em valor absoluto) de cada curva é marcado com um ponto, o valor e a profundidade z: pressão
   líquida, cortante, momento, deslocamento e força normal. Com uma curva, o texto fica ao lado do ponto; com
   várias, os valores ficam acima do gráfico, um por linha, na cor de cada curva. Testes falsos OK.
+
+## Tipos de terreno, cotas no desenho e vista 3D (22/12/2026)
+Pedido do Victor (trazer do app de solo grampeado a vista 3D e os tipos de terreno escolhidos por figura,
+valendo nos cálculos e nos modelos, e as cotas editáveis no desenho). Ramo claude/cortina-3d-terrenos, a
+partir do ramo do GEO5.
+- **Sete tipos de terreno atrás da cortina** (`cortina/terreno.py` e `interface/terrenos.js`, os mesmos módulos
+  do solo grampeado): horizontal, inclinado sem fim, inclinado e horizontal, horizontal-inclinado-horizontal,
+  dois taludes com berma, descendo e horizontal e poligonal (pontos). Escolha pela figura; os campos do tipo
+  aparecem logo abaixo. Projetos antigos abrem com terreno horizontal.
+- **Cálculo manual:** empuxo ativo de Rankine com terreno inclinado e ω equivalente (inclinação média entre o
+  topo da cortina e a largura da cunha ativa B = H · tan(45° − φ̄'/2)), componente horizontal. Terreno que desce
+  atrás: ω = 0. **Conferência pela maior cunha plana** (Coulomb, δ = 0, sem coesão) sobre o terreno real: se
+  der mais empuxo, o Ka atrás é multiplicado pela razão. Isso cobre degrau, terreno que sobe e depois desce e
+  talude mais íngreme que φ' (nesses casos o ω equivalente sozinho dava menos empuxo; no teste do poligonal que
+  sobe 2 m e desce, a cunha deu 52 % a mais). Talude sem fim com ω ≥ φ' de uma camada dá erro na entrada. A
+  memória mostra ω, B, a cunha crítica e o fator.
+- **PLAXIS:** contorno sobe até o ponto mais alto do terreno; o lado contido é recortado pelo terreno
+  (shapely); a sobrecarga vira um Line load por trecho do terreno; terreno não horizontal usa Gravity
+  loading na fase inicial (o K0 procedure não vale) [não testado no PLAXIS real]. O recalque lê os nós sobre
+  o terreno real.
+- **Slide:** o domínio segue o terreno; a Distributed Load vai por trecho sobre o terreno.
+- **GEO5:** estabilidade global com o terreno real (superfície inicial ajustada ao terreno; erro claro se o
+  terreno que desce cortar o contato entre camadas). Sheeting Check: terreno na forma geral
+  (Terrain1D_InputShape) com os pontos do tipo escolhido [não testado no GEO5 real: o GUID do tipo
+  terrain_general foi lido do SheetingCheck_5.dll e falta conferir o sentido de z].
+- **Interface:** corte com o terreno, cotas editáveis (`interface/cotas.js`: H, ficha, D na solução única, q,
+  ω, h, a, b, ω2, h2) e **vista 3D** (`interface/vista3d.js`) com 5 estacas, viga de coroamento e o terreno;
+  arraste para girar. Memória: corte com o terreno e a vista 3D (`cortina/vista3d.py`); figuras do Slide e do
+  PLAXIS com o terreno.
+- Teste novo `testes/teste_terrenos.py` (os sete tipos no cálculo manual e na geometria do Slide, do PLAXIS e do
+  GEO5, mais o fluxo do Slide falso com talude) e os testes falsos antigos: OK.

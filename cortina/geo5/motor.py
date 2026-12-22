@@ -24,6 +24,7 @@ from . import design as DS
 from . import global_cortina as GC
 from . import sheeting as S
 from . import talude as TL
+from .. import terreno as T
 from .driver import PASTA_PADRAO, Geo5
 
 br = E.br
@@ -64,6 +65,7 @@ def caso_geo5(p, item, der):
     return {"H": H, "L": H + D, "D": D, "tirantes": [], "etapas": etapas(H, _padrao(p, "esc_passo")), "camadas": cams,
             "parede": {"E": Ec, "G": Ec / (2 * (1 + 0.2)), "t": t, "EI": est["EI"]},
             "zw": p["zw"], "q": p["q"], "q_x1": p["q_x1"], "q_x2": p["q_x2"],
+            "terreno": T.atras(p, max(p["q_x2"], 6.0 * H)) if T.tipo_de(p) != T.HORIZONTAL else None,
             "estaca": {"D": alt["D"], "s": alt["s"], "V": est["V"]},
             "viga_coroamento": bool(alt.get("viga_topo")) and bool(der.get("k_viga"))}
 

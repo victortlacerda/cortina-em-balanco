@@ -57,6 +57,21 @@ def _camadas(ax, camadas, xmin, xmax, ymin, escav=None):
     ax.plot([xmin, xmax, xmax, xmin, xmin], [ymin, ymin, 0, 0, ymin], color="black", lw=0.8)
 
 
+def _terreno(ax, caso):
+    """Terreno atrás da cortina (talude acima do topo ou descendo): solo acima de y = 0 e branco acima do terreno."""
+    ter = caso.get("terreno")
+    if not ter or all(abs(y) < 1e-9 for _, y in ter):
+        return
+    plt = EF.plt()
+    xmax = ter[-1][0]
+    ytop = max(y for _, y in ter)
+    alto = max(ytop, 0.0) + 50.0
+    ax.add_patch(plt.Polygon([(0, alto)] + [tuple(q) for q in ter] + [(xmax, alto)], closed=True,
+                             facecolor="white", edgecolor="none", zorder=1.5))
+    ax.plot(*zip(*ter), color="black", lw=0.9, zorder=1.6)
+    ax.set_ylim(top=max(ytop, 0) + 1.6)
+
+
 def _tirantes(ax, tirantes, ativos=None, rotulo=True):
     for t in tirantes:
         if ativos is not None and t["nome"] not in ativos:
@@ -89,11 +104,14 @@ def _na(ax, pts):
         ax.text(x - 1.4, y + 0.3, "NA", fontsize=7.5, ha="right")
 
 
-def _sobrecarga(ax, sob):
+def _sobrecarga(ax, sob, terreno=None):
     if sob and sob.get("q"):
+        from .terreno import y_em
+        yt = (lambda x: y_em(terreno, x)) if terreno else (lambda x: 0.0)
         for x in [sob["x1"] + k * (sob["x2"] - sob["x1"]) / 8 for k in range(9)]:
-            ax.annotate("", (x, 0), (x, 0.9), arrowprops=dict(arrowstyle="->", lw=0.6, color=EF.VERMELHO))
-        ax.text((sob["x1"] + sob["x2"]) / 2, 1.0, f"q = {br(sob['q'], 0)} kPa", ha="center", fontsize=7.5)
+            ax.annotate("", (x, yt(x)), (x, yt(x) + 0.9), arrowprops=dict(arrowstyle="->", lw=0.6, color=EF.VERMELHO))
+        xm = (sob["x1"] + sob["x2"]) / 2
+        ax.text(xm, yt(xm) + 1.0, f"q = {br(sob['q'], 0)} kPa", ha="center", fontsize=7.5)
 
 
 # ------------------------------------------------------------------ PLAXIS
@@ -119,7 +137,8 @@ def plaxis(caso_dir: Path):
     _parede(ax, par["topo"], par["ponta"])
     _tirantes(ax, caso["tirantes"])
     _na(ax, caso.get("nivel_agua"))
-    _sobrecarga(ax, caso.get("sobrecarga"))
+    _terreno(ax, caso)
+    _sobrecarga(ax, caso.get("sobrecarga"), caso.get("terreno"))
     if caso.get("mola_topo"):
         ax.text(-0.4, 0.2, f"mola da viga de coroamento k = {br(caso['mola_topo'], 0)} kN/m/m", ha="right", fontsize=7.5)
     for et in caso["escavacao"]:
@@ -278,7 +297,8 @@ def slide(caso_dir: Path, metodos=("spencer", "gle/morgenstern-price")):
         _parede(ax, est["topo"], est["ponta"], largura=est["largura"] if est["modelo"] != "microestaca" else 0.0)
         _tirantes(ax, caso["tirantes"])
         _na(ax, caso.get("nivel_agua"))
-        _sobrecarga(ax, caso.get("sobrecarga"))
+        _terreno(ax, caso)
+        _sobrecarga(ax, caso.get("sobrecarga"), caso.get("terreno"))
         ax.set_aspect("equal")
         ax.set_xlabel("x (m)")
         ax.set_ylabel("y (m)")

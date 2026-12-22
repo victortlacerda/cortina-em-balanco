@@ -48,8 +48,20 @@ def dados_de_alternativa(p, item, titulo=None):
     return {"titulo": titulo or "", "H": H, "D": D, "D_estaca": alt["D"], "s_estaca": alt["s"], "q": p["q"],
             "zw": p["zw"] if p["zw"] < H + D + 3 else None, "camadas": camadas, "phi_cunha": phi_m,
             "z_O": r.get("z_O"), "viga": (p["b_viga"], p["h_viga"]) if alt.get("viga_topo") else None,
+            "terreno": _terreno(p), "terreno_txt": _terreno_txt(p), "p_vista3d": p,
             "armadura": r.get("armadura"), "cobrimento": p["cobrimento"], "phi_estribo": p["phi_estribo"],
             "manual": r}
+
+
+def _terreno(p):
+    """Terreno atrás da cortina, (x, y) com y para cima a partir do topo, até 60 m."""
+    from . import terreno as T
+    return [(0.0, 0.0)] + T.perfil(p, 0.0, 60.0)
+
+
+def _terreno_txt(p):
+    from . import terreno as T
+    return T.descricao(p)
 
 
 # ------------------------------------------------------------------ vista frontal
@@ -115,9 +127,15 @@ def corte(d, arquivo):
     zmax = H + D + 1.5
     xmax = max(1.6 * H, 6.0)
     xmin = -max(1.1 * H, 4.0)
-    fig, ax = plt.subplots(figsize=(10, 10 * (zmax + 2.2) / (xmax - xmin + 1)))
+    from .terreno import y_em
+    ter = d.get("terreno") or [(0.0, 0.0), (60.0, 0.0)]
+    zT = lambda x: -y_em(ter, x)                 # cota (z para baixo) do terreno atrás da cortina
+    xs_t = [x for x, _ in ter if x < xmax + 1] + [xmax + 1]
+    ytop = max(0.0, max(-zT(x) for x in xs_t))
+    ztop = -2.2 - ytop
+    fig, ax = plt.subplots(figsize=(10, 10 * (zmax - ztop) / (xmax - xmin + 1)))
     ax.set_xlim(xmin, xmax + 1)
-    ax.set_ylim(zmax, -2.2)
+    ax.set_ylim(zmax, ztop)
     ax.set_aspect("equal")
     ax.axis("off")
     for i, c in enumerate(d["camadas"]):
@@ -125,24 +143,30 @@ def corte(d, arquivo):
         if zt >= zmax:
             continue
         cor = CORES_CAMADAS[i % len(CORES_CAMADAS)]
-        ax.add_patch(plt.Rectangle((0, zt), xmax + 1, zb - zt, color=cor, zorder=0))
+        zt0 = -ytop if i == 0 else zt
+        ax.add_patch(plt.Rectangle((0, zt0), xmax + 1, zb - zt0, color=cor, zorder=0))
         if zb > H:
             ax.add_patch(plt.Rectangle((xmin, max(zt, H)), -xmin, zb - max(zt, H), color=cor, zorder=0))
         ax.text(xmax + 0.8, zb - 0.2, f"{c['nome']} (φ' {br(c['phi'], 0)}°, c' {br(c['c'], 0)} kPa)", ha="right",
                 va="bottom", fontsize=8, color="#5b4a2f")
         if zt > 0:
             ax.plot([xmin, xmax + 1], [zt, zt], color="#8a7a5a", lw=0.6, ls="--")
+    # acima do terreno: branco; linha do terreno
+    ax.fill([x for x in xs_t] + [xmax + 1, 0], [zT(x) for x in xs_t] + [ztop, ztop], color="white", zorder=0.5)
+    ax.plot(xs_t, [zT(x) for x in xs_t], color=CINZA, lw=1.2, zorder=0.6)
     if d.get("zw") is not None and d["zw"] < zmax:
         ze = max(d["zw"], H)
         ax.plot([xmin, 0, 0, xmax + 1], [ze, ze, d["zw"], d["zw"]], color=AZUL, lw=1, ls="-.")
         ax.text(xmax - 0.2, d["zw"] - 0.15, f"NA −{br(d['zw'])}", color=AZUL, fontsize=8.5, ha="right")
     if d.get("q"):
         for x in [k * xmax / 6 for k in range(1, 7)]:
-            ax.annotate("", (x, 0), (x, -1.0), arrowprops=dict(arrowstyle="->", color=CINZA, lw=0.8))
-        ax.text(xmax / 2, -1.25, f"sobrecarga q = {br(d['q'], 0)} kPa", ha="center", fontsize=8.5)
+            ax.annotate("", (x, zT(x)), (x, zT(x) - 1.0), arrowprops=dict(arrowstyle="->", color=CINZA, lw=0.8))
+        ax.text(xmax / 2, zT(xmax / 2) - 1.25, f"sobrecarga q = {br(d['q'], 0)} kPa", ha="center", fontsize=8.5)
     th = math.radians(45 + d["phi_cunha"] / 2)
     ax.fill([0, H / math.tan(th), 0], [H, 0, 0], color=VERMELHO, alpha=0.10, zorder=1)
     ax.plot([0, H / math.tan(th)], [H, 0], color=VERMELHO, lw=1.2, ls="--")
+    if d.get("terreno_txt") and "horizontal atrás" not in d["terreno_txt"]:
+        ax.text(xmax + 0.8, ztop + 0.3, d["terreno_txt"], ha="right", va="top", fontsize=7.5, color=CINZA)
     ax.text(H / math.tan(th) * 0.35, H * 0.55, "zona ativa", color=VERMELHO, fontsize=8.5, ha="center")
     zO = d.get("z_O") or H + 0.7 * D
     tp = math.radians(45 - d["phi_cunha"] / 2)
@@ -159,7 +183,6 @@ def corte(d, arquivo):
     ax.text(De / 2 + 0.15, zO, f"O (rotação) −{br(zO, 2)}", fontsize=8.5, va="center", zorder=6,
             bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
     ax.plot([xmin, 0], [H, H], color=CINZA, lw=1.2)
-    ax.plot([0, xmax + 1], [0, 0], color=CINZA, lw=1.2)
     xc = xmin + 0.4
     for a, b, txt in ((0, H, f"H = {br(H)} m"), (H, H + D, f"ficha {br(D)} m")):
         ax.annotate("", (xc, a), (xc, b), arrowprops=dict(arrowstyle="<->", color=CINZA, lw=0.8))
@@ -267,6 +290,11 @@ def desenhar_todos(d, pasta, prefixo="croqui"):
          "Corte transversal em escala: camadas, NA, zona ativa, passivo na frente acima do ponto de rotação O e "
          "contra-empuxo atrás abaixo dele."),
     ]
+    if d.get("p_vista3d") is not None:
+        from . import vista3d as V3
+        out.append((V3.figura(V3.da_cortina(d["p_vista3d"], d), pasta / f"{prefixo}_vista3d.png"),
+                    "Vista 3D do arranjo: trecho com 5 estacas fora do plano, viga de coroamento (se houver), camadas "
+                    "e o terreno atrás da cortina."))
     a = diagramas(d, pasta / f"{prefixo}_diagramas.png")
     if a:
         out.append((a, "Diagramas do método completo, por metro de cortina: pressões, cortante e momento."))

@@ -141,6 +141,7 @@ function montarFormulario(proj) {
   f.prepend(el("p", { class: "nota-otim", id: "nota-otim", hidden: true },
     "Modo solução única: o otimizador não é usado. Aqui só valem os preços unitários (custo informativo). Para estudar "
     + "várias alternativas, troque o 'Modo de cálculo' na seção Calcular, no fim da página."));
+  Terrenos.seletor($("#f_terreno_tipo"), agendar);
   condicionais();
   mostrarAba(abaAtual);
 }
@@ -246,10 +247,12 @@ function desenhar() {
   if (!ESQ) return;
   const p = coletar();
   const ex = exemplo(p);
-  $("#croqui-corte").innerHTML = corteSVG(p, ex);
+  const cr = corteSVG(p, ex);
+  Cotas.desenhar($("#croqui-corte"), cr.svg, cr.cotas);
   $("#croqui-frente").innerHTML = frenteSVG(p, ex);
+  desenhar3D(p, ex);
   const txt = {
-    geometria: "Em destaque: altura escavada H e a faixa da sobrecarga.",
+    geometria: "Em destaque: altura escavada H, o terreno atrás da cortina e a faixa da sobrecarga. As cotas verdes são editáveis.",
     agua: "Em destaque: NA atrás da cortina e rebaixado no fundo da escavação.",
     solo: "Camadas na ordem da tabela; a última vai até o fundo.",
     estaca: "Em destaque: estacas e viga de coroamento.",
@@ -264,8 +267,14 @@ function desenhar() {
 }
 
 function corteSVG(p, ex) {
-  const W = 480, H = ex.H, D = ex.D, De = ex.De;
-  const xmin = -Math.max(1.1 * H, 4), xmax = Math.max(1.6 * H, 6), ymin = -2.2, ymax = H + D + 1.2;
+  const W = 480, H = ex.H, D = ex.D, De = ex.De, cotas = [];
+  const xmin = -Math.max(1.1 * H, 4), xmax = Math.max(1.6 * H, 6), ymax = H + D + 1.2;
+  // terreno atrás da cortina (terrenos.js, par de cortina/terreno.py): y para cima a partir do topo; aqui z = −y
+  const ter = [[0, 0], ...Terrenos.perfil(p, 0, xmax)];
+  const zT = (x) => { for (let i = 0; i < ter.length - 1; i++) { const [x0, y0] = ter[i], [x1, y1] = ter[i + 1];
+    if (x >= x0 - 1e-9 && x <= x1 + 1e-9) return -(x1 - x0 < 1e-12 ? y0 : y0 + (y1 - y0) * (x - x0) / (x1 - x0)); }
+    return -ter[ter.length - 1][1]; };
+  const ytop = Math.max(0, ...ter.map((q) => q[1])), ymin = -2.2 - ytop;
   const sc = W / (xmax - xmin), Hp = (ymax - ymin) * sc;
   const X = (x) => (x - xmin) * sc, Y = (z) => (z - ymin) * sc;
   let s = `<svg viewBox="0 0 ${W} ${Hp}" width="100%" xmlns="http://www.w3.org/2000/svg">`;
@@ -275,13 +284,18 @@ function corteSVG(p, ex) {
     const e = num(c.espessura, 1), zb = (i === ex.cams.length - 1) ? ymax : Math.min(z + e, ymax);
     if (z < ymax) {
       const cor = CORES[i % CORES.length];
-      s += `<rect x="${X(0)}" y="${Y(z)}" width="${X(xmax) - X(0)}" height="${Y(zb) - Y(z)}" fill="${cor}"/>`;
+      const zt0 = i === 0 ? -ytop : z;
+      s += `<rect x="${X(0)}" y="${Y(zt0)}" width="${X(xmax) - X(0)}" height="${Y(zb) - Y(zt0)}" fill="${cor}"/>`;
       if (zb > H) { const zt = Math.max(z, H); s += `<rect x="${X(xmin)}" y="${Y(zt)}" width="${X(0) - X(xmin)}" height="${Y(zb) - Y(zt)}" fill="${cor}"/>`; }
       s += `<text x="${X(xmax) - 4}" y="${Y(zb) - 4}" font-size="10" text-anchor="end" fill="#5b4a2f">${(c.nome || "").slice(0, 28)} (φ' ${c.phi}°, c' ${c.c})</text>`;
       if (z > 0) s += `<line x1="${X(xmin)}" x2="${X(xmax)}" y1="${Y(z)}" y2="${Y(z)}" stroke="#8a7a5a" stroke-dasharray="4 3" stroke-width=".7"/>`;
     }
     z += e;
   });
+  // recorta o que está acima do terreno (fundo da página) e desenha a linha do terreno
+  const sobre = ter.map(([x, y]) => `${X(x)},${Y(-y)}`).join(" ");
+  s += `<polygon points="${X(0)},${Y(ymin)} ${sobre} ${X(xmax)},${Y(ymin)}" fill="#fff"/>`;
+  s += `<polyline points="${sobre}" fill="none" stroke="${grupoAtivo === "geometria" ? REALCE : "#333"}" stroke-width="1.4"/>`;
   const zw = num(p.zw, 99);
   if (zw < ymax) {
     const ze = Math.max(zw, H), cor = grupoAtivo === "agua" ? REALCE : AZUL, lw = grupoAtivo === "agua" ? 2.5 : 1.2;
@@ -291,20 +305,25 @@ function corteSVG(p, ex) {
   const q = num(p.q, 0);
   if (q > 0) {
     const x1 = Math.max(num(p.q_x1, 0), 0), x2 = Math.min(num(p.q_x2, 30), xmax), cor = grupoAtivo === "geometria" ? REALCE : "#555";
-    for (let x = x1; x <= x2 + 1e-6; x += Math.max((x2 - x1) / 8, 0.5))
-      s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(-1.1)}" y2="${Y(-0.1)}" stroke="${cor}" stroke-width="1.2" marker-end="url(#seta)"/>`;
-    s += `<line x1="${X(x1)}" x2="${X(x2)}" y1="${Y(-1.1)}" y2="${Y(-1.1)}" stroke="${cor}"/>`;
-    s += `<text x="${X((x1 + x2) / 2)}" y="${Y(-1.35)}" font-size="10.5" text-anchor="middle">q = ${br(q, 0)} kPa</text>`;
+    const pts = [];
+    for (let x = x1; x <= x2 + 1e-6; x += Math.max((x2 - x1) / 8, 0.5)) {
+      const zt = zT(x);
+      s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(zt - 1.0)}" y2="${Y(zt - 0.1)}" stroke="${cor}" stroke-width="1.2" marker-end="url(#seta)"/>`;
+      pts.push(`${X(x)},${Y(zt - 1.0)}`);
+    }
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${cor}"/>`;
+    const xm = (x1 + x2) / 2;
+    cotas.push({ campo: "q", x: X(Math.min(xm, xmax * 0.6)), y: Y(zT(Math.min(xm, xmax * 0.6)) - 1.0) - 10, rot: "q =", un: "kPa" });
   }
   // zona ativa, passivo na frente e contra-empuxo atrás (O ilustrativo a 70 % da ficha)
   const th = (45 + ex.phi / 2) * Math.PI / 180, tp = (45 - ex.phi / 2) * Math.PI / 180, zO = H + 0.7 * D;
   const dest = grupoAtivo === "empuxo";
-  s += `<polygon points="${X(0)},${Y(H)} ${X(H / Math.tan(th))},${Y(0)} ${X(0)},${Y(0)}" fill="${VERM}" opacity=".08"/>`;
-  s += `<line x1="${X(0)}" y1="${Y(H)}" x2="${X(H / Math.tan(th))}" y2="${Y(0)}" stroke="${VERM}" stroke-width="1" stroke-dasharray="5 3"/>`;
+  const xB = H / Math.tan(th);
+  s += `<polygon points="${X(0)},${Y(H)} ${X(xB)},${Y(0)} ${X(0)},${Y(0)}" fill="${VERM}" opacity=".08"/>`;
+  s += `<line x1="${X(0)}" y1="${Y(H)}" x2="${X(xB)}" y2="${Y(zT(xB))}" stroke="${VERM}" stroke-width="1" stroke-dasharray="5 3"/>`;
   s += `<polygon points="${X(0)},${Y(zO)} ${X(-(zO - H) / Math.tan(tp))},${Y(H)} ${X(0)},${Y(H)}" fill="#2e9e5b" opacity="${dest ? .35 : .12}"/>`;
   s += `<polygon points="${X(0)},${Y(H + D)} ${X(0.6 * (H + D - zO) / Math.tan(tp) + 0.4)},${Y(zO)} ${X(0)},${Y(zO)}" fill="#2e9e5b" opacity="${dest ? .35 : .12}"/>`;
   s += `<line x1="${X(xmin)}" x2="${X(0)}" y1="${Y(H)}" y2="${Y(H)}" stroke="#333" stroke-width="1.4"/>`;
-  s += `<line x1="${X(0)}" x2="${X(xmax)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#333" stroke-width="1.4"/>`;
   const corE = ["estaca", "empuxo", "armadura"].includes(grupoAtivo) ? REALCE : ROSA;
   s += `<rect x="${X(-De / 2)}" y="${Y(0)}" width="${Math.max(De * sc, 3)}" height="${(H + D) * sc}" fill="${ROSA_CL}" stroke="${corE}" stroke-width="${corE === REALCE ? 2.5 : 1.2}"/>`;
   if (ex.comViga) {
@@ -319,13 +338,53 @@ function corteSVG(p, ex) {
   }
   s += `<circle cx="${X(0)}" cy="${Y(zO)}" r="4" fill="#fff" stroke="#000"/>`;
   s += `<text x="${X(De / 2) + 4}" y="${Y(zO) + 3}" font-size="10">O (rotação)</text>`;
-  const xc = X(xmin) + 14, corH = grupoAtivo === "geometria" ? REALCE : "#555";
-  s += `<line x1="${xc}" x2="${xc}" y1="${Y(0)}" y2="${Y(H)}" stroke="${corH}" stroke-width="1.2"/>`;
-  s += `<text x="${xc + 4}" y="${Y(H * 0.4)}" font-size="11" fill="#222">H = ${br(H, 1)} m</text>`;
-  s += `<line x1="${xc}" x2="${xc}" y1="${Y(H)}" y2="${Y(H + D)}" stroke="#2e9e5b" stroke-width="1.2"/>`;
-  s += `<text x="${xc + 4}" y="${Y(H + D / 2)}" font-size="10.5">ficha ≥ ${br(D, 1)} m</text>`;
+  // cotas editáveis (cotas.js): caixinhas ligadas aos campos do formulário
+  const xc = X(xmin) + 14, esq = (campo, x, y, rot, un) => cotas.push({ campo, x, y, rot, un, alinha: "esq" });
+  s += Cotas.linha(xc, Y(0), xc, Y(H), [[xc, Y(0), X(-De / 2), Y(0)]]);
+  esq("H", xc + 5, Y(H * 0.4), "H =", "m");
+  s += Cotas.linha(xc, Y(H), xc, Y(H + D));
+  if (ex.unica) esq("u_ficha", xc + 5, Y(H + D / 2), "ficha =", "m");
+  else esq("ficha_min", xc + 5, Y(H + D / 2), "ficha ≥", "m");
+  if (ex.unica) {
+    const yD = Y(H + D) + 12;
+    s += Cotas.linha(X(-De / 2), yD, X(De / 2), yD);
+    cotas.push({ campo: "u_D", x: X(De / 2) + 6, y: yD, rot: "D =", un: "m", alinha: "esq" });
+  }
   s += `<text x="${X(xmin) + 4}" y="${Y(H) - 4}" font-size="10">fundo da escavação</text>`;
-  return s + "</svg>";
+  // terreno atrás da cortina: as cotas do tipo escolhido
+  const T = Terrenos.TIPOS, tt = Terrenos.tipoDe(p), P = (q) => [X(q[0]), Y(-q[1])];
+  const rampa = (a, b, campo) => { const [xa, ya] = P(a), [xb, yb] = P(b);
+    cotas.push({ campo, x: (xa + xb) / 2 - 6, y: (ya + yb) / 2 - 10, rot: campo === "omega2" ? "ω2 =" : "ω =", un: "°", alinha: "dir" }); };
+  const alt = (x, y0, y1, campo) => { const xx = X(x) + 10; s += Cotas.linha(xx, Y(-y0), xx, Y(-y1));
+    cotas.push({ campo, x: xx + 4, y: (Y(-y0) + Y(-y1)) / 2, rot: campo === "h_omega2" ? "h2 =" : "h =", un: "m", alinha: "esq" }); };
+  const hor = (x0, x1, y, campo, rot) => { const yy = Y(-y) - 26; s += Cotas.linha(X(x0), yy, X(x1), yy);
+    cotas.push({ campo, x: (X(x0) + X(x1)) / 2, y: yy - 9, rot, un: "m" }); };
+  const t1 = ter[1], t2 = ter[2], t3 = ter[3];
+  if (tt === T.INCLINADO) rampa(ter[0], [0.3 * xmax, 0.3 * xmax * Math.tan(num(p.omega) * Math.PI / 180)], "omega");
+  else if ([T.INCL_HORIZ, T.DESCENDO].includes(tt) && t2) { rampa(ter[0], t1, "omega"); alt(t1[0], 0, t1[1], "h_omega"); }
+  else if (tt === T.HORIZ_INCL && t3) { hor(0, t1[0], 0, "terreno_a", "a ="); rampa(t1, t2, "omega"); alt(t2[0], 0, t2[1], "h_omega"); }
+  else if (tt === T.BERMA && t3) {
+    rampa(ter[0], t1, "omega"); alt(t1[0] - 0.01, 0, t1[1], "h_omega"); hor(t1[0], t2[0], t1[1], "berma_b", "b =");
+    if (ter.length > 4) { rampa(t2, t3, "omega2"); alt(t3[0], t2[1], t3[1], "h_omega2"); }
+  }
+  return { svg: s + "</svg>", cotas };
+}
+
+// vista 3D (vista3d.js): o corte extrudado com 5 estacas fora do plano, a viga de coroamento e o terreno escolhido
+function desenhar3D(p, ex) {
+  const H = ex.H, L = H + ex.D, xmin = -Math.max(0.9 * H, 3), xmax = Math.max(1.4 * H, 5);
+  const terreno = [[xmin, -H], [0, -H], [0, 0], ...Terrenos.perfil(p, 0, xmax)];
+  const ytopo = Math.max(...terreno.map((q) => q[1])), fundo = -L - Math.max(1, 0.15 * L);
+  let z = 0;
+  const camadas = ex.cams.map((c, k) => {
+    const e = num(c.espessura, 1), o = { yTopo: k ? -z : ytopo + 1, yBase: k === ex.cams.length - 1 ? fundo : -(z + e),
+      cor: CORES[k % CORES.length] };
+    z += e; return o;
+  });
+  Vista3D.desenhar($("#croqui-3d"), { terreno, fundo, camadas, paramento: [[0, -H], [0, 0]], elementos: [],
+    espacamento: ex.s, colunas: 5, estacas: { x: 0, topo: 0, base: -L, D: ex.De },
+    viga: ex.comViga ? { x: 0, b: num(p.b_viga, 0.8), h: num(p.h_viga, 0.6) } : null,
+    cotas: `5 estacas mostradas · D = ${br(ex.De, 2)} m a cada ${br(ex.s, 2)} m · L = ${br(L, 2)} m (H + ficha)` });
 }
 
 function frenteSVG(p, ex) {

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 
+from . import terreno as T
 from .entrada import GAMMA_W
 
 DZ = 0.01
@@ -30,6 +31,60 @@ class Perfil:
         self.zwe = max(p["zw"], p["H"])           # lado escavado: rebaixado até o fundo
         self.q = p["q"] if q is None else q
         self._sv_cache = {}
+        self._terreno()
+
+    # ------------------------------------------------------------ terreno atrás da cortina
+    def _terreno(self):
+        """ω equivalente do terreno atrás da cortina para o empuxo ativo de Rankine: inclinação média entre o topo da
+        cortina e a largura da cunha ativa B = H · tan(45° − φ̄'/2), com φ̄' a média ponderada até H. Terreno que
+        desce atrás da cortina: ω = 0 (a favor da segurança)."""
+        p, H = self.p, self.H
+        acum, z = 0.0, 0.0
+        for c in self.camadas:
+            e = max(min(c["z_base"], H) - z, 0.0)
+            acum += c["phi"] * e
+            z += e
+            if z >= H - 1e-9:
+                break
+        self.phi_med = acum / H if H > 0 else self.camadas[0]["phi"]
+        self.B_cunha = H * math.tan(math.radians(45 - self.phi_med / 2))
+        self.tipo_terreno = T.tipo_de(p)
+        om, yB = T.omega_equivalente(p, 0.0, self.B_cunha)
+        self.y_B = yB
+        self.omega_eq = max(om, 0.0) if self.tipo_terreno != T.HORIZONTAL else 0.0
+        self.terreno_txt = T.descricao(p)
+        # conferência por cunhas de tentativa com o terreno real (degrau, subida e descida, talude íngreme): se a cunha
+        # der empuxo maior que o Rankine com ω equivalente, o K_a atrás é multiplicado pela razão (a favor da segurança)
+        self.fator_cunha, self.cunha = 1.0, None
+        if self.tipo_terreno != T.HORIZONTAL:
+            acum, z = 0.0, 0.0
+            for c in self.camadas:
+                e = max(min(c["z_base"], H) - z, 0.0)
+                acum += c["gamma"] * e
+                z += e
+                if z >= H - 1e-9:
+                    break
+            self.gamma_med = acum / H
+            Pc, th = T.cunha_ativa(p, H, self.phi_med, self.gamma_med)
+            ka_r = self._ka_rankine(self.phi_med)
+            Pr = 0.5 * ka_r * self.gamma_med * H * H
+            self.cunha = {"P_cunha": Pc, "theta": th, "P_rankine": Pr, "Ka_rankine": ka_r}
+            if Pc > Pr * 1.0001:
+                self.fator_cunha = Pc / Pr
+
+    def Ka_atras(self, phi):
+        """K_a horizontal atrás da cortina. Terreno horizontal: tan²(45° − φ'/2). Terreno inclinado (ω equivalente):
+        Rankine com terreno inclinado, K_a(ω) = cos ω (cos ω − √(cos²ω − cos²φ')) / (cos ω + √(cos²ω − cos²φ')), com o
+        empuxo paralelo ao terreno; a componente horizontal é K_a(ω) · cos ω. Se ω ≥ φ', usa o limite ω = φ'."""
+        return self._ka_rankine(phi) * getattr(self, "fator_cunha", 1.0)
+
+    def _ka_rankine(self, phi):
+        om = min(self.omega_eq, phi)
+        if om <= 1e-9:
+            return self.K(phi)[0]
+        w, f = math.radians(om), math.radians(phi)
+        r = math.sqrt(max(math.cos(w) ** 2 - math.cos(f) ** 2, 0.0))
+        return math.cos(w) * (math.cos(w) - r) / (math.cos(w) + r) * math.cos(w)
 
     # ------------------------------------------------------------ camadas
     def mat(self, z):
@@ -72,7 +127,7 @@ class Perfil:
 
     def sigma_a(self, z):
         m = self.mat(z + 1e-9)
-        ka, _ = self.K(m["phi"])
+        ka = self.Ka_atras(m["phi"])
         return max(ka * self.sv(z) - 2 * m["c"] * math.sqrt(ka), 0.0)
 
     def sigma_p(self, z):
@@ -91,7 +146,8 @@ class Perfil:
             m = self.mat(z + 1e-9)
             ka, kp = self.K(m["phi"])
             zs.append(z)
-            sa.append(max(ka * (self.q + sv) - 2 * m["c"] * math.sqrt(ka), 0.0))
+            ka_t = self.Ka_atras(m["phi"])
+            sa.append(max(ka_t * (self.q + sv) - 2 * m["c"] * math.sqrt(ka_t), 0.0))
             sp.append(kp * svp + 2 * m["c"] * math.sqrt(kp) if z >= self.H - 1e-9 else 0.0)
             uw.append(self.u_atras(z) - self.u_frente(z))
             sv += self.gam(z + DZ / 2) * DZ

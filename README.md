@@ -61,7 +61,7 @@ gerada no Slide real está em `exemplos/memoria_exemplo_slide/` (completa e simp
 
 ## Entradas (todas informadas pelo usuário)
 
-Identificação; escavação H e sobrecarga; nível d'água; **camadas de solo** (tipo, espessura, γ, c', φ', NSPT,
+Identificação; escavação H, **terreno atrás da cortina** (sete tipos escolhidos por figura) e sobrecarga; nível d'água; **camadas de solo** (tipo, espessura, γ, c', φ', NSPT,
 E opcional, ν); sondagem; **estacas e viga de coroamento** (fck, vão livre máximo entre estacas, viga
 com/sem/comparar e se ela trava o topo como mola); **ficha** (FS do passivo, mínima, máxima, passo);
 **armadura** (fyk, γf, γc, γs, cobrimento, estribo, bitola longitudinal, ρ mínimo e máximo, agregado);
@@ -72,6 +72,7 @@ unitários (concreto da estaca, aço, viga de coroamento); opções do PLAXIS ou
 ## Método (resumo)
 
 - Empuxos de Rankine com coesão dos dois lados, peso submerso abaixo do NA, NA rebaixado no lado escavado.
+  Terreno inclinado atrás: Rankine com ω equivalente, conferido pela maior cunha plana sobre o terreno real.
 - **Ficha**: método completo (Bowles, 1997; USS, 1984; Padfield e Mair, 1984). Passivo / FS_p; para cada
   ficha, z_O de ΣF = 0; ficha mínima = menor ficha com momento em torno da ponta ≤ 0. Sem o fator 1,2 de Blum.
 - **Momento**: diagrama líquido integrado; por estaca = por metro × s. Também pelo método da viga sobre apoio
@@ -90,14 +91,15 @@ unitários (concreto da estaca, aço, viga de coroamento); opções do PLAXIS ou
 | `cortina/alternativas.py`, `fluxo.py` | triagem, Pareto, rodadas, correção e ranking |
 | `cortina/plaxis/` | modelo, cálculo e extração no PLAXIS 2D (plxscripting) |
 | `cortina/slide/` | geração do `.slim`, cálculo pelo `aslidew.exe` e leitura do `.s01` |
-| `cortina/memoria.py`, `documento.py`, `croquis.py` | memória de cálculo e desenhos |
+| `cortina/memoria.py`, `documento.py`, `croquis.py`, `vista3d.py` | memória de cálculo, desenhos e vista 3D |
+| `cortina/terreno.py`, `interface/terrenos.js`, `cotas.js`, `vista3d.js` | tipos de terreno, cotas editáveis e vista 3D (os mesmos módulos dos outros apps) |
 | `cortina/servidor.py`, `interface/` | servidor local e página HTML |
 | `testes/` | testes com PLAXIS e Slide falsos (`windows\TESTES_SEM_PROGRAMAS.bat`) |
 | `docs/` | amostras de `.slim` do Slide 6.0 |
 
 ## Limitações (resumo)
 
-Terreno e camadas horizontais, NA único; deslocamento da triagem/Slide pelo método da viga sobre apoio elástico (estimativa, uma
+Camadas horizontais, NA único; terreno atrás no cálculo manual por ω equivalente e cunha plana (sem coesão na cunha); deslocamento da triagem/Slide pelo método da viga sobre apoio elástico (estimativa, uma
 etapa); o equilíbrio limite do Slide não usa rigidez nem etapas. Não verifica cisalhamento (estribos), força
 normal nem fissuração da estaca. ρ_mín e γc da estaca escavada são entradas: confira na NBR 6122. Itens do
 PLAXIS sem rodada real estão no [ROADMAP.md](ROADMAP.md).

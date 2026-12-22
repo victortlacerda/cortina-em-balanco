@@ -17,11 +17,14 @@ import json
 import math
 from pathlib import Path
 
+from . import terreno as T
+
 # ----------------------------------------------------------------------------- grupos (ordem da tela)
 GRUPOS = [
     ("projeto", "1. Identificação", "Nome do projeto e do responsável. Vão para a capa da memória de cálculo."),
     ("geometria", "2. Escavação e sobrecarga",
-     "Altura escavada e sobrecarga no terreno atrás da cortina. O terreno é horizontal dos dois lados."),
+     "Altura escavada, terreno atrás da cortina e sobrecarga. Na frente (escavação) o fundo é horizontal; atrás, "
+     "escolha o tipo de terreno pela figura (como no quadro Terrain do GEO5)."),
     ("solo", "3. Camadas de solo",
      "Uma linha por camada, de cima para baixo, com os parâmetros efetivos. A última camada vai até o fundo do "
      "modelo. Se o módulo E ficar em branco, o programa estima E pelo N_SPT (Teixeira e Godoy, 1996) e mostra a conta. "
@@ -117,8 +120,33 @@ CAMPOS = [
     C("H", "geometria", "Altura de escavação H (última fase do Staged construction no PLAXIS) (geometria do External Boundary no Slide)", "m", 4.0,
       "Desnível entre o terreno atrás da cortina e o fundo da escavação. Cortina em balanço: alturas pequenas a "
       "médias (o momento cresce com H³).", minimo=1.0, maximo=15.0),
+    C("terreno_tipo", "geometria", "Terreno atrás da cortina", "", T.HORIZONTAL,
+      "Escolha pela figura (passe o mouse para ver o nome). O terreno começa no topo da cortina; os campos do tipo "
+      "escolhido aparecem logo abaixo e, depois do último trecho, o terreno segue até o contorno do modelo. Entra no "
+      "cálculo manual (ω equivalente no empuxo ativo de Rankine) e na geometria dos modelos.",
+      "opcao", opcoes=list(T.TIPOS)),
+    C("terreno_a", "geometria", "Distância horizontal da cortina até o pé do talude a", "m", 2.0,
+      "Trecho horizontal entre o topo da cortina e o início do talude.", minimo=0.0,
+      se={"terreno_tipo": T.usa("terreno_a")}),
+    C("omega", "geometria", "Inclinação do talude atrás da cortina ω (com a horizontal)", "°", 20.0,
+      "Ângulo do talude com a horizontal. No tipo descendo e horizontal, é a inclinação da descida.",
+      minimo=0.5, maximo=60.0, se={"terreno_tipo": T.usa("omega")}),
+    C("h_omega", "geometria", "Altura do talude h", "m", 2.0,
+      "Desnível do talude (no tipo descendo e horizontal, quanto o terreno desce); depois dele o terreno fica "
+      "horizontal (ou vem a berma).", minimo=0.1, se={"terreno_tipo": T.usa("h_omega")}),
+    C("berma_b", "geometria", "Largura da berma b", "m", 2.0, "Largura horizontal da berma entre os dois taludes.",
+      minimo=0.1, se={"terreno_tipo": T.usa("berma_b")}),
+    C("omega2", "geometria", "Inclinação do segundo talude ω2", "°", 30.0, "Talude acima da berma.", minimo=0.5,
+      maximo=60.0, se={"terreno_tipo": T.usa("omega2")}),
+    C("h_omega2", "geometria", "Altura do segundo talude h2", "m", 2.0, "Desnível do talude acima da berma.",
+      minimo=0.1, se={"terreno_tipo": T.usa("h_omega2")}),
+    C("terreno_pts", "geometria", "Pontos do terreno (distância da cortina e cota, em m)", "", "3 0; 7 2; 12 2.5",
+      "Um ponto por par, separados por ponto e vírgula: distância horizontal a partir da cortina e cota em relação "
+      "ao topo da cortina (positiva acima). Ex.: 3 0; 7 2; 12 2,5. Depois do último ponto o terreno fica horizontal.",
+      "txt", se={"terreno_tipo": T.usa("terreno_pts")}),
     C("q", "geometria", "Sobrecarga no terreno q (Line load no PLAXIS) (Distributed Load no Slide)", "kPa", 10.0,
-      "Carga vertical distribuída atrás da cortina (tráfego, edificação leve, canteiro). Use 0 se não houver.", minimo=0),
+      "Carga vertical distribuída atrás da cortina (tráfego, edificação leve, canteiro), aplicada sobre o terreno "
+      "(acompanha o talude, se houver). Use 0 se não houver.", minimo=0),
     C("q_x1", "geometria", "Início da sobrecarga (distância da face)", "m", 0.0,
       "Distância horizontal da face da cortina até o início da sobrecarga. No cálculo manual a sobrecarga é tratada "
       "como uniforme e infinita (a favor da segurança); nos modelos numéricos ela vai de x1 a x2.", minimo=0),
@@ -445,6 +473,8 @@ def normalizar(p):
     base.update({k: v for k, v in p.items() if v is not None})
     base["modo"] = MODOS_ANTIGOS.get(base.get("modo"), base.get("modo"))
     base["viga_topo"] = VIGA_ANTIGAS.get(base.get("viga_topo"), base.get("viga_topo"))
+    if not base.get("terreno_tipo"):      # projetos de antes dos tipos de terreno: horizontal
+        base["terreno_tipo"] = T.HORIZONTAL
     ms = base.get("modelos_solo")
     if isinstance(ms, list) or (isinstance(ms, str) and ms not in MODELOS_SOLO):
         itens = [str(x).upper() for x in (ms if isinstance(ms, list) else lista(ms))]
@@ -488,6 +518,8 @@ def normalizar(p):
                 base[c["k"]] = "" if v is None else str(v)
         except (TypeError, ValueError):
             erros.append(f"{c['rot']}: valor inválido ({v!r})")
+    if not erros:
+        erros += T.erros(base)
     if base.get("modo") == MODO_UNICA and not erros and base["u_s"] < base["u_D"] - 1e-9:
         erros.append("solução única: o espaçamento s deve ser maior ou igual ao diâmetro D")
     for k, rot in (("v_D", "Diâmetro"), ("v_s", "Espaçamento")):

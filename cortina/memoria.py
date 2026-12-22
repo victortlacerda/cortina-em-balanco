@@ -215,7 +215,8 @@ def secao_tensoes(doc, perfil, p, r0=None):
             if zz < 0 or zz > zmax:
                 continue
             m = perfil.mat(zz)
-            ka, kp = perfil.K(m["phi"])
+            _, kp = perfil.K(m["phi"])
+            ka = perfil.Ka_atras(m["phi"])
             sv = perfil.sv(z)
             sa = max(ka * sv - 2 * m["c"] * math.sqrt(ka), 0)
             sp = kp * sv + 2 * m["c"] * math.sqrt(kp)
@@ -233,6 +234,36 @@ def secao_tensoes(doc, perfil, p, r0=None):
     doc.p("Empuxos de Rankine em cada profundidade, com coesão:")
     doc.eq(r"\sigma'_a = K_a\,\sigma'_v - 2\,c'\sqrt{K_a} \geq 0, \qquad \sigma'_p = K_p\,\sigma'_v + 2\,c'\sqrt{K_p}, "
            r"\qquad K_a = \tan^2\!\left(45^\circ - \frac{\varphi'}{2}\right) = \frac{1}{K_p}")
+    doc.p(f"Terreno atrás da cortina: {perfil.terreno_txt}.")
+    if perfil.omega_eq > 0:
+        doc.p(f"Com terreno inclinado atrás da cortina, o empuxo ativo usa Rankine com terreno inclinado e o "
+              f"**ω equivalente**: a inclinação média do terreno entre o topo da cortina e a largura da cunha ativa "
+              f"B = H · tan(45° − φ̄'/2) = {br(perfil.H, 2)} · tan(45° − {br(perfil.phi_med, 1)}°/2) = "
+              f"{br(perfil.B_cunha, 2)} m (φ̄' = média ponderada até H). Nesse ponto o terreno está "
+              f"{br(perfil.y_B, 2)} m acima do topo da cortina: ω = arctan({br(perfil.y_B, 2)} / {br(perfil.B_cunha, 2)}) "
+              f"= **{br(perfil.omega_eq, 1)}°**. O empuxo é paralelo ao terreno; entra a componente horizontal "
+              f"(a coluna Ka acima já é a horizontal; Kp na frente não muda):")
+        doc.eq(r"K_a = \cos\omega\,\frac{\cos\omega - \sqrt{\cos^2\omega - \cos^2\varphi'}}"
+               r"{\cos\omega + \sqrt{\cos^2\omega - \cos^2\varphi'}}\cdot\cos\omega")
+        if any(perfil.omega_eq >= c["phi"] for c in perfil.camadas):
+            doc.p("Em camada com φ' ≤ ω, o Rankine com terreno inclinado não tem solução; usa-se o limite ω = φ' "
+                  "(talude no limite de estabilidade: confira a estabilidade do talude).")
+    if perfil.cunha:
+        cu = perfil.cunha
+        doc.p(f"Conferência por cunhas de tentativa (Coulomb, sem atrito na parede, sem coesão e sem sobrecarga) com o "
+              f"terreno real atrás da cortina, que cobre degraus, terreno que sobe e depois desce e talude mais "
+              f"íngreme que φ': com φ̄' = {br(perfil.phi_med, 1)}° e γ̄ = {br(perfil.gamma_med, 1)} kN/m³ até H, a cunha "
+              f"crítica (θ = {br(cu['theta'], 1)}° com a horizontal) dá P_a = máx W · tan(θ − φ̄') = "
+              f"{br(cu['P_cunha'], 1)} kN/m, contra ½ K_a γ̄ H² = {br(cu['P_rankine'], 1)} kN/m do Rankine com o ω "
+              f"equivalente (K_a = {br(cu['Ka_rankine'], 3)}).")
+        if perfil.fator_cunha > 1.0:
+            doc.p(f"A cunha dá mais: o K_a atrás da cortina foi multiplicado por {br(perfil.fator_cunha, 3)} em todas as "
+                  f"camadas (a favor da segurança). A coluna Ka da tabela já inclui esse fator.")
+        else:
+            doc.p("O Rankine com ω equivalente dá empuxo igual ou maior: fica o Rankine.")
+    if perfil.omega_eq <= 0 and perfil.tipo_terreno != "horizontal":
+        doc.p("O terreno atrás da cortina desce ou fica abaixo do topo na largura da cunha ativa: o cálculo manual usa "
+              "terreno horizontal (ω = 0), a favor da segurança. Os modelos usam a geometria real.")
     if r0:
         doc.p(f"Resultante do empuxo ativo efetivo mais a água líquida de 0 a H: P_a = ∫(σ'a + Δu) dz = "
               f"**{br(r0['Pa_H'], 1)} kN/m**.")

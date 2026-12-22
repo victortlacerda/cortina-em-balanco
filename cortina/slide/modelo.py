@@ -16,6 +16,8 @@ from pathlib import Path
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import polygonize, unary_union
 
+from .. import terreno as T
+
 from .registro import ErroModelo, Registro
 
 AQUI = Path(__file__).resolve().parent
@@ -76,6 +78,10 @@ def montar_caso(p, item, der, ident):
         z += cm["espessura"]
     cams = [c for c in cams if c["y_topo"] > ymin + 1e-6]
     cams[-1]["y_base"] = ymin
+    terreno = T.atras(p, xmax)                       # terreno atrás da cortina (tipo escolhido na entrada)
+    ytopo = max(y for _, y in terreno)
+    if ytopo > 1e-6:                                 # talude acima do topo: é da camada 1
+        cams[0]["y_topo"] = ytopo
     zw = p["zw"]
     if zw >= H:
         na = [(xmin, -zw), (xmax, -zw)] if zw < -ymin - 0.5 else None
@@ -84,8 +90,10 @@ def montar_caso(p, item, der, ident):
     modelo = p["slide_estaca"]
     q = p["q"]
     sob = {"x1": max(p["q_x1"], 0.0), "x2": min(p["q_x2"], xmax), "q": q} if q > 0 and p["q_x1"] < xmax else None
-    return {"id": ident, "descricao": item.get("descricao", ""), "H": H, "contorno": (xmin, ymin, xmax, 0.0),
-            "camadas": cams, "nivel_agua": na, "sobrecarga": sob, "tirantes": [],
+    if sob:                                          # a carga acompanha o terreno
+        sob["trechos"] = T.trechos(terreno, sob["x1"], sob["x2"])
+    return {"id": ident, "descricao": item.get("descricao", ""), "H": H,
+            "contorno": (xmin, ymin, xmax, round(max(ytopo, 0.0), 3)), "terreno": terreno, "camadas": cams, "nivel_agua": na, "sobrecarga": sob, "tirantes": [],
             "estaca": {"modelo": modelo, "topo": 0.0, "ponta": -(H + D), "x_eixo": De / 2, "largura": De,
                        "V": r["estaca"]["V"], "sp": s, "c_concreto": p["slide_concreto_c"],
                        "phi_concreto": p["slide_concreto_phi"], "gamma_concreto": p["gamma_concreto"]},
@@ -99,8 +107,11 @@ def montar_caso(p, item, der, ident):
 
 # ---------------------------------------------------------------------- geometria
 def dominio(caso):
+    """Lado escavado (até o fundo da escavação) mais o solo atrás da cortina, sob o terreno do tipo escolhido."""
     xmin, ymin, xmax, ymax = caso["contorno"]
-    return box(xmin, ymin, xmax, ymax).difference(box(xmin, -caso["H"], 0.0, ymax))
+    ter = caso.get("terreno") or [(0.0, 0.0), (xmax, 0.0)]
+    pts = [(xmin, ymin), (xmin, -caso["H"]), (0.0, -caso["H"])] + [tuple(q) for q in ter] + [(xmax, ymin)]
+    return Polygon(pts).buffer(0)
 
 
 def regioes(caso):
@@ -203,10 +214,9 @@ def _na_indices(geo, pontos, caso, reg):
 def _cargas(geo, sob):
     if not sob:
         return [], []
-    ter = geo["terreno_pts"]
-    cortes = [sob["x1"]] + sorted(x for x, y in ter if abs(y) < 1e-9 and sob["x1"] + 1e-9 < x < sob["x2"] - 1e-9)
-    cortes.append(sob["x2"])
-    forcas = [{"tipo": 0, "x1": a, "y1": 0.0, "x2": b, "y2": 0.0, "ang": 270.0, "q": sob["q"]} for a, b in zip(cortes, cortes[1:])]
+    ter = sorted((x, y) for x, y in geo["terreno_pts"] if x >= -1e-9)    # vértices do terreno atrás da cortina
+    tre = T.trechos(ter, sob["x1"], sob["x2"]) if ter else sob.get("trechos")
+    forcas = [{"tipo": 0, "x1": a, "y1": ya, "x2": b, "y2": yb, "ang": 270.0, "q": sob["q"]} for a, ya, b, yb in tre]
     return forcas, [{"ini": 0, "fim": len(forcas) - 1, "q": sob["q"]}]
 
 

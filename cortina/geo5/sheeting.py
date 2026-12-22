@@ -38,6 +38,9 @@ P = {"nome": "{33027492-63DC-4DF8-B6F6-32E8684791DF}", "gamma": "{A50F5DE8-A901-
      "recalque": "{E02BC29B-02A9-4435-A76F-FEC32416B9E1}", "Eoed": "{9EFDD245-438C-4E78-9F2C-096096EE0B68}"}
 
 
+TERRENO_GERAL = "{07E95362-BB34-467D-B050-547494860EB4}"   # Terrain1D_Type terrain_general (SheetingCheck_5.dll)
+
+
 def num(v, unidade=None, casas=2):
     s = f"{v:.{casas}f}".replace(".", ",")
     return f"{s}[{unidade}]" if unidade else s
@@ -214,6 +217,23 @@ def gerar_xml(caso, destino):
             _val(w, "Water1D_DepthBehind", num(caso["zw"], "Length_m"))
             _val(w, "Water1D_DepthFront", num(max(caso["zw"], zexc), "Length_m"))
         _val(st.find("FrontFace1D"), "FrontFace1D_DepthTerrain", num(zexc, "Length_m"))
+        # terreno atrás da cortina: forma geral (Terrain1D_InputShape) com os pontos do tipo escolhido no app
+        # [não testado no GEO5 real: GUID do tipo 'terrain_general' lido do SheetingCheck_5.dll, convenção z para baixo]
+        if caso.get("terreno"):
+            tr = st.find("Terrain1D")
+            tr.find("Terrain1D_Type").set("InputType", TERRENO_GERAL)
+            tr.find("Terrain1D_Type").set("Comment", "terrain_general")
+            shp = tr.find("Terrain1D_InputShape")
+            pts = shp.find("Points")
+            molde_pt = copy.deepcopy(pts[0])
+            for x in list(pts):
+                pts.remove(x)
+            for x, y in caso["terreno"]:
+                q = copy.deepcopy(molde_pt)
+                q.set("X", num(x, "Length_m"))
+                q.set("Z", num(-y, "Length_m"))
+                pts.append(q)
+            _val(shp, "Count", str(len(caso["terreno"])))
         for tag in ("Earthquake1D", "CalculationParamsPhase", "Terrain1D", "Water1D", "FrontFace1D", "PressureDetermPhase"):
             x = st.find(tag)
             if x is not None:

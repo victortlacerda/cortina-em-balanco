@@ -55,7 +55,8 @@ def pressoes(perfil, zmax):
         m = perfil.mat(z + 1e-9)
         ka, kp = perfil.K(m["phi"])
         c = m["c"]
-        sa_b[i] = max(ka * (perfil.q + sv) - 2 * c * math.sqrt(ka), 0.0)
+        ka_t = perfil.Ka_atras(m["phi"])       # terreno inclinado atrás: Rankine com ω equivalente
+        sa_b[i] = max(ka_t * (perfil.q + sv) - 2 * c * math.sqrt(ka_t), 0.0)
         sp_b[i] = kp * (perfil.q + sv) + 2 * c * math.sqrt(kp)
         if z >= H - 1e-9:
             sp_f[i] = kp * svf + 2 * c * math.sqrt(kp)

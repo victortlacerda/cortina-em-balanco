@@ -32,7 +32,16 @@ def modelo_global(p, caso, der):
     xmin, ymin, xmax = _contorno(p, H, D, Lh)
     X0, Zt = -xmin, -ymin                        # parede em x = X0, topo em z = Zt (fundo do modelo em z = 0)
     xr = xmax + X0
-    terreno = [(0.0, Zt - H), (X0, Zt - H), (X0, Zt), (xr, Zt)]
+    from .. import terreno as T
+    rel = T.atras(p, xmax)                       # terreno atrás da cortina (tipo escolhido na entrada), x a partir da parede
+    zt = lambda x: Zt + T.y_em(rel, x - X0)      # cota do terreno atrás da parede
+    terreno = [(0.0, Zt - H), (X0, Zt - H)] + [(round(X0 + x, 4), round(Zt + y, 4)) for x, y in rel]
+    ymin_ter = min(y for _, y in rel)
+    for c in caso["camadas"][:-1]:
+        zb = c["z"] + c["esp"]
+        if 0 < zb < H and -zb >= ymin_ter - 0.05:
+            raise ValueError(f"GEO5: o terreno atrás da cortina desce até {ymin_ter:.2f} m e corta o contato da camada "
+                             f"{c['nome']} ({-zb:.2f} m); o modelo do GEO5 precisa do contato abaixo do terreno")
     interfaces, atrib = [terreno], []
     zc = 0.0
     for k, c in enumerate(caso["camadas"]):
@@ -43,7 +52,10 @@ def modelo_global(p, caso, der):
                 interfaces.append([(X0, Zt - zb), (xr, Zt - zb)])
             else:
                 interfaces.append([(0.0, Zt - zb), (xr, Zt - zb)])
-        atrib.append((X0 + 0.5 * (xr - X0), Zt - min((c["z"] + min(zb, Zt)) / 2, Zt - 0.1), k))
+        zm = Zt - min((c["z"] + min(zb, Zt)) / 2, Zt - 0.1)
+        if k == 0:     # ponto da camada 1 abaixo do terreno (que pode descer atrás da cortina)
+            zm = min(zm, zt(X0 + 0.5 * (xr - X0)) - 0.1)
+        atrib.append((X0 + 0.5 * (xr - X0), zm, k))
         zc = zb
     if caso["zw"] < Zt:
         zw = caso["zw"]
@@ -70,7 +82,7 @@ def modelo_global(p, caso, der):
         for i in range(1, 40):
             a = a0 + (a1 - a0) * i / 40
             x, z = xc + r * math.cos(a), zc + r * math.sin(a)
-            if z > (Zt - H if x < X0 else Zt) + 1e-6:
+            if z > (Zt - H if x < X0 else zt(x)) + 1e-6:
                 return False
         return True
 
@@ -80,19 +92,29 @@ def modelo_global(p, caso, der):
             a0 -= 2 * math.pi
         return a0, a1
 
-    C = (min(X0 + Lh + 0.5 * H, xr - 0.5), Zt)
+    xC = min(X0 + Lh + 0.5 * H, xr - 0.5)
+    C = (xC, zt(xC))
     mx, mz = (A[0] + C[0]) / 2, (A[1] + C[1]) / 2
     dx, dz = C[0] - A[0], C[1] - A[1]
     n = math.hypot(dx, dz)
     ux, uz = -dz / n, dx / n                      # perpendicular, para cima
-    t = (Zt + 0.5 * H - mz) / uz
+    t = (max(Zt, zt(xC)) + 0.5 * H - mz) / uz
     xc, zcc = mx + ux * t, mz + uz * t
     r = math.hypot(A[0] - xc, A[1] - zcc)
     a0, a1 = arcos(xc, zcc, r, C)
     if not dentro(xc, zcc, r, a0, a1):
-        xc, zcc = X0, Zt + 0.5 * H
+        xc, zcc = X0, max(Zt, zt(xC)) + 0.5 * H
         r = math.hypot(A[0] - xc, A[1] - zcc)
-        C = (xc + math.sqrt(r * r - (zcc - Zt) ** 2), Zt)
+        xC = xc + math.sqrt(max(r * r - (zcc - Zt) ** 2, 0.0))
+        for _ in range(30):         # ponto do círculo sobre o terreno real
+            zz = zt(xC)
+            if r * r - (zz - zcc) ** 2 <= 0:
+                break
+            xn = xc + math.sqrt(r * r - (zz - zcc) ** 2)
+            if abs(xn - xC) < 1e-4:
+                break
+            xC = xn
+        C = (xC, zt(xC))
         a0, a1 = arcos(xc, zcc, r, C)
     pol = [(xc + r * math.cos(a), zcc + r * math.sin(a))
            for a in [a0 + (a1 - a0) * i / 8 for i in range(9)]]

@@ -29,11 +29,15 @@ Legenda: [x] feito · [ ] a fazer · **prioridade** em negrito.
 - [ ] Cisalhamento da estaca (estribos, NBR 6118 modelo I) e força normal (peso próprio e viga).
 - [ ] Fissuração (ELS) e armadura variável ao longo da estaca (cortar barras onde o momento cai).
 - [ ] Viga sobre apoio elástico por etapas de escavação.
-- [ ] Terreno inclinado atrás da cortina, camadas inclinadas, sobrecarga em faixa (Boussinesq).
+- [x] Terreno atrás da cortina em sete tipos (ω equivalente + maior cunha plana), nos modelos também (22/12/2026).
+- [ ] Camadas inclinadas, sobrecarga em faixa (Boussinesq).
 - [ ] Arqueamento entre estacas (verificação do vão livre por fórmula, em vez de só um máximo informado).
 - [ ] Opção de estaca secante/contígua e de perfil metálico com pranchas.
 
 ## Programas
+- [ ] Conferir no PLAXIS real o Gravity loading com terreno inclinado e no GEO5 real o terreno geral do
+      Sheeting Check (GUID e sentido de z).
+- [ ] Comparar o empuxo do cálculo manual com o GEO5 nos terrenos quebrados (degrau, sobe e desce).
 - [ ] PLAXIS: envoltória de momentos por fase na memória.
 - [ ] Rodar PLAXIS e Slide para o mesmo projeto e comparar LEM × FEM numa memória única.
 
