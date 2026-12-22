@@ -231,7 +231,7 @@ def gerar_xml(caso, destino):
             for x, y in caso["terreno"]:
                 q = copy.deepcopy(molde_pt)
                 q.set("X", num(x, "Length_m"))
-                q.set("Z", num(-y, "Length_m"))
+                q.set("Z", num(0.0 - y, "Length_m"))   # 0.0 - y: o topo sai "0,00", não "-0,00"
                 pts.append(q)
             _val(shp, "Count", str(len(caso["terreno"])))
         for tag in ("Earthquake1D", "CalculationParamsPhase", "Terrain1D", "Water1D", "FrontFace1D", "PressureDetermPhase"):
