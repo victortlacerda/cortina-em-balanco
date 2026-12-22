@@ -216,7 +216,12 @@ def _cargas(geo, sob):
         return [], []
     ter = sorted((x, y) for x, y in geo["terreno_pts"] if x >= -1e-9)    # vértices do terreno atrás da cortina
     tre = T.trechos(ter, sob["x1"], sob["x2"]) if ter else sob.get("trechos")
-    forcas = [{"tipo": 0, "x1": a, "y1": ya, "x2": b, "y2": yb, "ang": 270.0, "q": sob["q"]} for a, ya, b, yb in tre]
+    # o ângulo da Distributed Load do Slide é medido a partir do trecho (270° = normal ao trecho, que no plano é a
+    # vertical); num trecho inclinado de β, a carga vertical é 270° + β. Conferido no Slide real em 22/12/2026: com
+    # 270° num talude de 20° a carga ficava normal ao talude e empurrava o solo contra a cortina (FS 0,73); com
+    # 270° − β, FS ≈ 0; com 270° + β, FS 1,89, próximo do caso sem sobrecarga (1,86).
+    forcas = [{"tipo": 0, "x1": a, "y1": ya, "x2": b, "y2": yb, "q": sob["q"],
+               "ang": round((270.0 + math.degrees(math.atan2(yb - ya, b - a))) % 360, 6)} for a, ya, b, yb in tre]
     return forcas, [{"ini": 0, "fim": len(forcas) - 1, "q": sob["q"]}]
 
 
