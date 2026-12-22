@@ -116,3 +116,37 @@ partir do ramo do GEO5.
   PLAXIS com o terreno.
 - Teste novo `testes/teste_terrenos.py` (os sete tipos no cálculo manual e na geometria do Slide, do PLAXIS e do
   GEO5, mais o fluxo do Slide falso com talude) e os testes falsos antigos: OK.
+
+## Terrenos nos programas reais (22/12/2026)
+Caso padrão (H = 6 m, q = 20 kPa, D 0,80 m a cada 1,00 m, ficha calculada) com quatro terrenos atrás:
+horizontal, inclinado e horizontal (ω = 20°, h = 2 m), poligonal que sobe e desce ("1 2; 3 0; 12 0") e degrau
+de 1 m a 2 m da cortina ("2 0; 2.01 1; 30 1").
+
+**GEO5 2024 (real, com a trava, um caso por vez).** O GEO5 aceitou o terreno na forma geral do Sheeting Check;
+o relatório confirma z para baixo (ponto 1 m acima do topo sai com z = −2,00 no talude de 2 m).
+
+| terreno | empuxo ativo 0–H, GEO5 | manual | manual/GEO5 | ficha GEO5 | ficha manual | M GEO5 (kN·m/m) | M manual |
+|---|---|---|---|---|---|---|---|
+| horizontal | 101,8 | 99,2 | 0,974 | 6,42 | 6,5 | 460,6 | 447,5 |
+| inclinado e horizontal | 161,3 | 154,9 | 0,961 | 8,26 | 8,5 | 900,6 | 902,5 |
+| sobe e desce | 101,3 | 143,0 | 1,411 | 6,40 | 8,0 | 457,0 | 809,3 |
+| degrau | 132,7 | 128,1 | 0,965 | 7,31 | 7,5 | 649,0 | 668,7 |
+
+- Empuxo do GEO5 = integral de Ta,z da última etapa (Coulomb, com a pressão mínima 0,2 σz do GEO5, que explica
+  os 2,6 % do caso horizontal). Talude e degrau ficam 1 % além dessa diferença de base: ω equivalente com a
+  cunha plana bate com o GEO5. Ficha e momento batem em até 4 %.
+- No terreno que sobe e desce o GEO5 dá o mesmo empuxo do horizontal (ignora o monte de 2 m junto da cortina);
+  a cunha do app conta o peso do monte e fica 41 % acima, a favor da segurança.
+- Estabilidade global (Slope Stability, Spencer): FS 3,43 (horizontal), 2,71 (talude), 3,46 (sobe e desce),
+  2,51 (degrau).
+- Sheeting Design falhava às vezes por demora do quadro Analysis: a busca do campo agora espera até 45 s.
+
+**Slide 6.0 (real, aslidew).** Achado e corrigido: o ângulo da Distributed Load é medido a partir do trecho
+(270° = normal ao trecho). No talude de 20°, com 270° a carga ficava perpendicular ao talude e empurrava o solo
+contra a cortina (FS 0,73); a vertical é 270° + β. Com a correção: FS 1,89 (talude), 3,30 (sobe e desce),
+2,82 (degrau), 7,17 (horizontal). No talude, sem sobrecarga o FS é 1,86: a carga aumenta o FS porque a
+superfície crítica tem a base plana em y = 0 até x ≈ 1,5 m e pouco inclinada (5° a 9°) até x ≈ 3,4 m, com
+escarpa de 33° a 55° até a crista; toda a carga do talude fica sobre a cunha e, com c' = 0 no aterro, aumenta
+mais o atrito na base do que a força que empurra. Sem a carga, a busca acha outra superfície, que sai em x = 5,88 m.
+
+**PLAXIS:** aguardando o programa ser liberado (estava em uso em outro trabalho).

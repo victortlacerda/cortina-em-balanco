@@ -299,13 +299,21 @@ class Geo5:
     def reducao_passivo(self, coef):
         """Quadro Analysis do Sheeting Design: Coeff. of reduction of passive pressure = coef (recalcula)."""
         radio = campo = None
-        for c in self.main.descendants():
-            if not c.is_visible():
-                continue
-            if c.class_name() == "TEnvRadioButton" and c.window_text().startswith("Coeff. of reduction"):
-                radio = c
-            elif c.class_name() == "TEnvTextInputControl":
-                campo = campo or c
+        t0 = time.time()
+        while time.time() - t0 < 45 and (radio is None or campo is None):   # o quadro demora a aparecer às vezes
+            radio = campo = None
+            try:
+                for c in self.main.descendants():
+                    if not c.is_visible():
+                        continue
+                    if c.class_name() == "TEnvRadioButton" and c.window_text().startswith("Coeff. of reduction"):
+                        radio = c
+                    elif c.class_name() == "TEnvTextInputControl":
+                        campo = campo or c
+            except Exception:  # noqa: BLE001
+                pass
+            if radio is None or campo is None:
+                time.sleep(1.5)
         if radio is None or campo is None:
             raise ErroGeo5("Não achei o campo Coeff. of reduction of passive pressure (o quadro Analysis está aberto?)")
         radio.click()
