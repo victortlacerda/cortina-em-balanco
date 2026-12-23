@@ -40,6 +40,10 @@ class MotorPlaxis:
 
     def abrir(self, p, log):
         pasta = p.get("plaxis_python")
+        try:   # carrega o mplot3d deste Python antes: a pasta do PLAXIS tem outro mpl_toolkits, que quebra a vista 3D
+            import mpl_toolkits.mplot3d  # noqa: F401
+        except ImportError:
+            pass
         if pasta and Path(pasta).exists() and pasta not in sys.path:
             sys.path.append(pasta)
         from .api import conectar
