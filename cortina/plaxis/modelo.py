@@ -53,7 +53,8 @@ def montar_caso(p, item, derivados, modelo_solo, ident):
         E = derivados["camadas"][i]["E"]
         cams.append({"chave": f"C{i + 1}", "nome": cm["nome"], "y_topo": -z, "y_base": -(z + cm["espessura"]),
                      "gamma": cm["gamma"], "gamma_sat": cm["gamma_sat"], "c": cm["c"],
-                     "phi": cm["phi"], "psi": derivados["camadas"][i]["psi"], "E": E, "nu": cm["nu"], "Rinter": cm["Rinter"]})
+                     "phi": cm["phi"], "psi": derivados["camadas"][i]["psi"], "E": E, "nu": cm["nu"], "Rinter": cm["Rinter"],
+                     "c_min": p["plaxis_c_min"]})
         z += cm["espessura"]
     cams = [c for c in cams if c["y_topo"] > ymin + 1e-6]
     cams[-1]["y_base"] = ymin
@@ -164,7 +165,7 @@ class CortinaPlaxis:
         else:
             definir(log, mat, "ERef", m["E"], ("Eref",))
             definir(log, mat, "nu", m["nu"])
-        definir(log, mat, "cRef", max(m["c"], 0.1), ("cref",))
+        definir(log, mat, "cRef", max(m["c"], m["c_min"]), ("cref",))
         definir(log, mat, "phi", m["phi"])
         definir(log, mat, "psi", m["psi"])
         if m["Rinter"] < 1:
@@ -382,6 +383,13 @@ class CortinaPlaxis:
         t0 = time.time()
         tentar(self.log, "calcular", lambda: self.g_i.calculate())
         res = []
+        fi = self.g_i.InitialPhase     # a fase inicial também pode falhar (Gravity loading com talude íngreme)
+        r = {"fase": "Initial phase", "resultado": str(valor(getattr(fi, "CalculationResult", None)))}
+        try:
+            r["LogInfo"] = str(valor(fi.LogInfo))
+        except Exception:  # noqa: BLE001
+            pass
+        res.append(r)
         for ident, f in self.fases:
             r = {"fase": ident, "resultado": str(valor(getattr(f, "CalculationResult", None)))}
             try:
@@ -413,6 +421,9 @@ def rodar_caso(s_i, g_i, caso, pasta_resultados, malha=0.05):
             r0 = ruins[0]
             info["erro"] = (f"fase {r0['fase']} não calculou (resultado {r0['resultado']}, LogInfo {r0.get('LogInfo')}); "
                             f"{len(ruins)} fase(s) sem resultado")
+            if not caso.get("terreno_horizontal", True) and r0.get("LogInfo") in ("111", 111):
+                info["erro"] += ("; com terreno inclinado, solo de c' ≈ 0 na superfície costuma não convergir: "
+                                 "aumente a Coesão mínima no PLAXIS (1 kPa resolveu no teste de 23/12/2026)")
     except Exception as e:  # noqa: BLE001
         info["ok"] = False
         info["erro"] = f"{type(e).__name__}: {e}"[:2000]

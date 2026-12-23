@@ -150,3 +150,12 @@ escarpa de 33° a 55° até a crista; toda a carga do talude fica sobre a cunha 
 mais o atrito na base do que a força que empurra. Sem a carga, a busca acha outra superfície, que sai em x = 5,88 m.
 
 **PLAXIS:** aguardando o programa ser liberado (estava em uso em outro trabalho).
+
+**PLAXIS 2024.2 (real, 23/12/2026), talude de 20° com 2 m e q = 20 kPa.** A fase inicial (Gravity loading) calcula.
+Sem sobrecarga, todas as fases calculam e o FS é 1,50. Com sobrecarga, o aterro (c' = 0, que entrava com
+cRef = 0,1 kPa) plastifica na crista do talude e a fase 1 para em 83 % da carga (LogInfo 111). Mais passos não
+resolvem. Com cRef = 1 kPa, a fase 1 e a escavação de 1 m calculam, mas a de 2 m para em 98 % (LogInfo 103),
+com deslocamentos pequenos (16 mm). Novo campo "Coesão mínima no PLAXIS" (padrão 0,1 kPa, o valor de antes),
+a fase inicial agora também é conferida e o erro avisa da coesão mínima quando o terreno é inclinado.
+Também corrigido: a vista 3D da memória quebrava no fluxo do PLAXIS, porque a pasta Python do PLAXIS traz
+outro mpl_toolkits.

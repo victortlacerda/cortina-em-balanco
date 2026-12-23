@@ -70,6 +70,8 @@ class MotorPlaxis:
              f"regra do app, k = {br(p['plaxis_contorno_H'])}: x de −max(k·H; 15) a max(k·H; 30) m; "
              "fundo a max(k·H; H + ficha + max(H; 6)) m", "afasta as bordas do mecanismo"],
             ["Malha", p['malha'], "entrada"],
+            ["Coesão mínima (cRef)", f"camadas com c' < {br(p['plaxis_c_min'])} kPa entram com {br(p['plaxis_c_min'])} kPa",
+             "entrada (estabilidade numérica)"],
             ["Modelos de solo", ", ".join(E.MODELOS_SOLO[p["modelos_solo"]]), "entrada"],
             ["Hardening Soil", f"E50,ref = E; Eoed = {br(p['hs_fator_Eoed'])}·E50; Eur = {br(p['hs_fator_Eur'])}·E50; "
              f"m = {br(p['hs_m'])}; p_ref = {br(p['hs_pref'], 0)} kPa; ν_ur = {br(p['hs_nu_ur'])}; Rf = 0,9", "entrada / padrão"],
