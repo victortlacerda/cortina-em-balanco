@@ -159,3 +159,6 @@ com deslocamentos pequenos (16 mm). Novo campo "Coesão mínima no PLAXIS" (padr
 a fase inicial agora também é conferida e o erro avisa da coesão mínima quando o terreno é inclinado.
 Também corrigido: a vista 3D da memória quebrava no fluxo do PLAXIS, porque a pasta Python do PLAXIS traz
 outro mpl_toolkits.
+Teste com cRef = 2 kPa no aterro (só teste; o padrão continua 0,1 kPa até o Victor decidir): todas as fases
+calculam. Com q = 20 kPa, FS (ΣMsf) = 1,42 e δ/H = 0,56 %; o Slide dá 1,89 no mesmo caso. Sem sobrecarga,
+FS = 1,54, contra 1,50 com 0,1 kPa: a coesão de 2 kPa eleva o FS em cerca de 2 %.
