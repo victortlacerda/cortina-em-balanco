@@ -321,11 +321,17 @@ CAMPOS = [
     C("malha", "plaxis", "Malha (Element distribution do Mesh no PLAXIS)", "", "fine (0,035)",
       "Distribuição dos elementos do PLAXIS. Mais fina = mais precisa e mais lenta.", "opcao", prog="plaxis",
       opcoes=list(MALHAS)),
-    C("plaxis_c_min", "plaxis", "Coesão mínima no PLAXIS (cRef das camadas com c' menor)", "kPa", 0.1,
+    C("plaxis_c_min", "plaxis", "Coesão mínima no PLAXIS, terreno horizontal (cRef das camadas com c' menor)", "kPa", 0.1,
       "O PLAXIS calcula mal solo com c' = 0 (a ruptura começa na superfície sem confinamento); as camadas com c' "
-      "menor que este valor entram com ele. Com 0,1 kPa o caso padrão roda no terreno horizontal; com talude e "
-      "sobrecarga a fase 1 parou em 83 % da carga e com 1 kPa convergiu (teste no PLAXIS 2024.2, 23/12/2026).",
-      prog="plaxis", minimo=0.0, maximo=5.0),
+      "menor que este valor entram com ele. Com 0,1 kPa o caso padrão roda no terreno horizontal.",
+      prog="plaxis", minimo=0.0, maximo=5.0, se={"terreno_tipo": [T.HORIZONTAL]}),
+    C("plaxis_c_min_talude", "plaxis", "Coesão mínima no PLAXIS, terreno inclinado (cRef das camadas com c' menor)",
+      "kPa", 2.0,
+      "Com talude e sobrecarga, o aterro de c' = 0 não converge no PLAXIS: com 0,1 kPa a fase 1 parou em 83 % da "
+      "carga, com 1 kPa a escavação de 2 m parou em 98 % e com 2 kPa todas as fases calcularam (PLAXIS 2024.2, "
+      "23/12/2026; adotado pelo Victor em 24/12/2026). A coesão a mais aumenta a resistência e eleva o FS, contra a "
+      "segurança: sem sobrecarga, 1,50 com 0,1 kPa e 1,54 com 2 kPa (+2 %).",
+      prog="plaxis", minimo=0.0, maximo=5.0, se={"terreno_tipo": [t for t in T.TIPOS if t != T.HORIZONTAL]}),
     C("hs_fator_Eoed", "plaxis", "HS: Eoed,ref / E50,ref (Hardening Soil no PLAXIS)", "", 1.0, "Hardening Soil: E50,ref = E da camada.", prog="plaxis"),
     C("hs_fator_Eur", "plaxis", "HS: Eur,ref / E50,ref (Hardening Soil no PLAXIS)", "", 3.0, "", prog="plaxis"),
     C("hs_m", "plaxis", "HS: expoente m (power no Hardening Soil do PLAXIS)", "", 0.5, "", prog="plaxis"),
