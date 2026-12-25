@@ -62,7 +62,7 @@ gerada no Slide real está em `exemplos/memoria_exemplo_slide/` (completa e simp
 ## Entradas (todas informadas pelo usuário)
 
 Identificação; escavação H, **terreno atrás da cortina** (sete tipos escolhidos por figura) e sobrecarga; nível d'água; **camadas de solo** (tipo, espessura, γ, c', φ', NSPT,
-E opcional, ν); sondagem; **estacas e viga de coroamento** (fck, vão livre máximo entre estacas, viga
+E opcional, ν); sondagem (digitada ou importada da planilha padrão .xlsx, que se baixa na própria seção); **estacas e viga de coroamento** (fck, vão livre máximo entre estacas, viga
 com/sem/comparar e se ela trava o topo como mola); **ficha** (FS do passivo, mínima, máxima, passo);
 **armadura** (fyk, γf, γc, γs, cobrimento, estribo, bitola longitudinal, ρ mínimo e máximo, agregado);
 alternativas a estudar (listas de D, s, folga na ficha); critérios (FS mínimo, δ/H, recalque); preços

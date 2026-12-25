@@ -166,3 +166,5 @@ FS = 1,54, contra 1,50 com 0,1 kPa: a coesão de 2 kPa eleva o FS em cerca de 2 
 **Adotado em 24/12/2026 (decisão do Victor):** no PLAXIS, com terreno inclinado, as camadas com c' < 2 kPa entram
 com cRef = 2 kPa (campo "Coesão mínima no PLAXIS, terreno inclinado"); no terreno horizontal continua 0,1 kPa.
 A memória mostra a premissa e a ressalva de que a coesão a mais eleva o FS, contra a segurança (+2 % no teste).
+
+- 25/12/2026: sondagem SPT importada de planilha .xlsx, com botão para baixar a planilha padrão (planilha_ensaios.py, o mesmo arquivo dos apps de CPT). Teste: testes/teste_planilha_ensaios.py.
