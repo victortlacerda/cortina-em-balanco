@@ -562,13 +562,14 @@ def montar_cargas(cargas, terreno):
         inicio = len(forcas)
         for x0, x1 in zip(cortes, cortes[1:]):
             ya, yb = y_no_terreno(terreno, x0), y_no_terreno(terreno, x1)
-            # ângulo medido a partir do trecho no Slide: vertical = 270° + inclinação do trecho
-            ang_v = round((270.0 + math.degrees(math.atan2(yb - ya, x1 - x0))) % 360, 6)
-            forcas.append({"tipo": 0, "x1": x0, "y1": ya, "x2": x1, "y2": yb, "ang": ang_v, "q": c["q"]})
+            # Slide: ângulo absoluto (270° = vertical) e valor por metro de trecho; q da planilha é por metro na
+            # horizontal, então no trecho inclinado de β vai q·cos β (um grupo por trecho, ver abaixo)
+            q_t = round(c["q"] * math.cos(math.atan2(yb - ya, x1 - x0)), 6)
+            forcas.append({"tipo": 0, "x1": x0, "y1": ya, "x2": x1, "y2": yb, "ang": 270.0, "q": q_t})
         if len(cortes) > 2:
             avisos.append(f"{rot}: atravessa {len(cortes) - 2} quebra(s) do terreno e foi dividida em trechos; "
                           "confira no Slide2")
-        grupos.append({"ini": inicio, "fim": len(forcas) - 1, "q": c["q"]})
+        grupos += [{"ini": i, "fim": i, "q": forcas[i]["q"]} for i in range(inicio, len(forcas))]
     return forcas, grupos, avisos
 
 

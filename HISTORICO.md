@@ -168,3 +168,20 @@ com cRef = 2 kPa (campo "Coesão mínima no PLAXIS, terreno inclinado"); no terr
 A memória mostra a premissa e a ressalva de que a coesão a mais eleva o FS, contra a segurança (+2 % no teste).
 
 - 25/12/2026: sondagem SPT importada de planilha .xlsx, com botão para baixar a planilha padrão (planilha_ensaios.py, o mesmo arquivo dos apps de CPT). Teste: testes/teste_planilha_ensaios.py.
+
+## Correção da sobrecarga no Slide (26/12/2026)
+- **Ângulo:** a regra de 22/12 (270° + β) estava errada. No Slide, o ângulo da Distributed Load é absoluto: 270° é
+  vertical em qualquer trecho. A thread do muro de gravidade conferiu isso no Slide real contra um Bishop refeito à
+  parte (diferença de 0,2 %). Com 270° + β, a carga ficava inclinada β para longe da cortina e aumentava o FS.
+- **Valor:** o valor da Distributed Load é por metro de trecho. Como a sobrecarga q da entrada é por metro na
+  horizontal, num trecho inclinado de β vai q·cos β. Agora há um grupo de carga por trecho.
+- **Outro erro achado ao conferir o .slim:** desde 22/12 (commit 239d16e), o 1º trecho da sobrecarga começava no
+  fundo da escavação (0; −H), e não no topo da cortina, e cortava o solo em diagonal até o terreno. Isso valia
+  também para o terreno horizontal. A causa era ordenar os pontos do contorno por (x, y), que punha o fundo da
+  escavação antes do topo. Corrigido: na face, vale o ponto mais alto. A conferência de leitura de volta agora
+  compara o valor de cada trecho.
+- **Resultados afetados:** todas as rodadas do Slide deste app com sobrecarga feitas a partir de 22/12. Os FS de
+  22/12 (7,17 horizontal; 0,73, 1,89 e 1,86 sem carga no talude; 3,30; 2,82) não valem, exceto o caso sem
+  sobrecarga (1,86). A explicação de que a carga aumentava o FS também não vale. As rodadas do Slide de antes de
+  22/12 (caso padrão e RESUMO.md) usavam o código antigo, com a carga em y = 0, e não foram afetadas. PLAXIS e
+  GEO5 não foram afetados. Os terrenos serão rodados de novo no Slide real.

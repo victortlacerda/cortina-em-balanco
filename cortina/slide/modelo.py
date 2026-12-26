@@ -214,15 +214,22 @@ def _na_indices(geo, pontos, caso, reg):
 def _cargas(geo, sob):
     if not sob:
         return [], []
-    ter = sorted((x, y) for x, y in geo["terreno_pts"] if x >= -1e-9)    # vértices do terreno atrás da cortina
+    # vértices do terreno atrás da cortina; na face (x = 0) o contorno também tem o fundo da escavação, que fica
+    # fora: só vale o ponto mais alto (antes, ordenar por (x, y) punha o fundo primeiro e o 1º trecho de carga saía
+    # do fundo da escavação até o terreno, cortando o solo)
+    ter = sorted((x, y) for x, y in geo["terreno_pts"] if x > 1e-9)
+    y0 = max((y for x, y in geo["terreno_pts"] if abs(x) <= 1e-9), default=None)
+    if y0 is not None:
+        ter = [(0.0, y0)] + ter
     tre = T.trechos(ter, sob["x1"], sob["x2"]) if ter else sob.get("trechos")
-    # o ângulo da Distributed Load do Slide é medido a partir do trecho (270° = normal ao trecho, que no plano é a
-    # vertical); num trecho inclinado de β, a carga vertical é 270° + β. Conferido no Slide real em 22/12/2026: com
-    # 270° num talude de 20° a carga ficava normal ao talude e empurrava o solo contra a cortina (FS 0,73); com
-    # 270° − β, FS ≈ 0; com 270° + β, FS 1,89, próximo do caso sem sobrecarga (1,86).
-    forcas = [{"tipo": 0, "x1": a, "y1": ya, "x2": b, "y2": yb, "q": sob["q"],
-               "ang": round((270.0 + math.degrees(math.atan2(yb - ya, b - a))) % 360, 6)} for a, ya, b, yb in tre]
-    return forcas, [{"ini": 0, "fim": len(forcas) - 1, "q": sob["q"]}]
+    # Distributed Load do Slide: o ângulo é absoluto (270° = vertical para baixo, em qualquer trecho) e o valor é
+    # por metro de trecho. A sobrecarga q da entrada é por metro na horizontal, então num trecho inclinado de β
+    # vai q·cos β (mesma força vertical total). Conferido pela thread do muro de gravidade em 26/12/2026 contra um
+    # Bishop refeito à parte (diferença de 0,2 %). A regra de 22/12/2026 (270° + β) estava errada: inclinava a
+    # carga β para longe da cortina e aumentava o FS.
+    forcas = [{"tipo": 0, "x1": a, "y1": ya, "x2": b, "y2": yb, "ang": 270.0,
+               "q": round(sob["q"] * math.cos(math.atan2(yb - ya, b - a)), 6)} for a, ya, b, yb in tre]
+    return forcas, [{"ini": i, "fim": i, "q": f["q"]} for i, f in enumerate(forcas)]   # um grupo por trecho
 
 
 def grelha_circular(caso):
@@ -320,7 +327,7 @@ def gerar(caso, busca_nome, destino, reg: Registro | None = None):
         reg.conferir("NA (nº de pontos)", len(caso["nivel_agua"]), len(modelo["na"]))
     if caso["sobrecarga"]:
         q_lido = [float(x) for x in re.findall(r"(?m)^\s*\d+ type: 0 .*? load: (\S+)", C._bloco(sli, "forces"))]
-        reg.conferir("sobrecarga (kPa por trecho)", [caso["sobrecarga"]["q"]] * len(geo["forcas"]), q_lido)
+        reg.conferir("sobrecarga (kPa por trecho)", [f["q"] for f in geo["forcas"]], q_lido)
     if reg.info["erros"]:
         raise ErroModelo("leitura de volta não confere: " + "; ".join(reg.info["erros"][:5]))
     P.gravar_slim(BASE_SLIM, Path(destino), sli)
