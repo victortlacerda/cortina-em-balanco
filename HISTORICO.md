@@ -185,3 +185,12 @@ A memória mostra a premissa e a ressalva de que a coesão a mais eleva o FS, co
   sobrecarga (1,86). A explicação de que a carga aumentava o FS também não vale. As rodadas do Slide de antes de
   22/12 (caso padrão e RESUMO.md) usavam o código antigo, com a carga em y = 0, e não foram afetadas. PLAXIS e
   GEO5 não foram afetados. Os terrenos serão rodados de novo no Slide real.
+- **Rodada nova no Slide real (aslidew sem janela, 26/12/2026), com a carga corrigida:** horizontal FS 7,22
+  (aprovada, δ/H 0,49 %); inclinado e horizontal FS 1,96, contra 1,86 sem sobrecarga; sobe e desce 7,49;
+  degrau 0,30.
+  - **Talude:** a carga vertical sobre a cunha rasa do aterro (c' = 0) aumenta um pouco o FS. A superfície crítica
+    vai do topo da cortina até x ≈ 5,8 m, pouco depois da crista, e a carga sobre a base pouco inclinada soma mais
+    atrito do que empuxo.
+  - **Degrau:** o FS 0,30 é a ruptura local do degrau quase vertical de 1 m na areia sem coesão, entre x = 2,0 e
+    2,4 m, sem relação com a cortina. A superfície circular, que passa pela cortina, dá FS 5,8. O terreno de teste
+    ("2 0; 2.01 1; 30 1") não se sustenta sozinho.
