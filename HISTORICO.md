@@ -194,3 +194,13 @@ A memória mostra a premissa e a ressalva de que a coesão a mais eleva o FS, co
   - **Degrau:** o FS 0,30 é a ruptura local do degrau quase vertical de 1 m na areia sem coesão, entre x = 2,0 e
     2,4 m, sem relação com a cortina. A superfície circular, que passa pela cortina, dá FS 5,8. O terreno de teste
     ("2 0; 2.01 1; 30 1") não se sustenta sozinho.
+  - **Por que a sobrecarga aumenta o FS no talude (conferido 26/12/2026):** refiz o Spencer à parte, com fatias,
+    c' = 0 e φ' = 30°, nas duas superfícies críticas do Slide (a do caso com carga e a do caso sem carga),
+    calculando cada uma com e sem os 20 kPa. Na superfície do caso com carga, o FS vai de 1,79 para 1,86; na do
+    caso sem carga, de 1,78 para 1,87. Esse Spencer à parte dá cerca de 5 % abaixo do Slide nos dois casos, mas a
+    tendência é a mesma.
+    - É efeito da carga, não da busca: na mesma superfície a carga sobe o FS em 4 a 5 %.
+    - Com c' = 0, o peso a mais numa fatia estabiliza quando a base é menos inclinada que tan α < tan φ'/FS. Quase
+      toda a cunha tem a base entre 0° e 9°; só o trecho junto da crista sobe entre 33° e 55°.
+    - O peso do solo se concentra perto da crista, onde a cunha é mais alta. A sobrecarga é uniforme em x, então
+      pesa relativamente mais sobre a base plana e soma mais atrito do que empuxo.
