@@ -204,3 +204,14 @@ A memória mostra a premissa e a ressalva de que a coesão a mais eleva o FS, co
       toda a cunha tem a base entre 0° e 9°; só o trecho junto da crista sobe entre 33° e 55°.
     - O peso do solo se concentra perto da crista, onde a cunha é mais alta. A sobrecarga é uniforme em x, então
       pesa relativamente mais sobre a base plana e soma mais atrito do que empuxo.
+
+## Sobrecarga no PLAXIS em trecho inclinado (27/12/2026)
+- **Teste de reação:** a thread da cortina atirantada testou no PLAXIS 2D e confirmou que o Line load é por metro
+  da linha: numa coluna com topo a 36,9° e qy = −10, deu σ'yy = −12,50 kPa no fundo.
+- **Correção:** com qy = −q no trecho inclinado, a carga saía 1/cos β maior. Agora vai qy = −q·cos β por trecho, e
+  o trecho vertical (degrau) não leva carga.
+- **Resultados afetados:** só o caso com talude e sobrecarga. É o teste com 2 kPa de 23/12 (FS 1,42, δ/H 0,56 %),
+  em que a carga no talude de 20° saía 6,4 % maior, a favor da segurança. O FS correto deve ficar igual ou um
+  pouco maior; falta rodar de novo.
+- **Não afetados:** os casos com terreno horizontal (cos 0° = 1), os casos sem sobrecarga (FS 1,50 e 1,54), o
+  Slide e o GEO5.

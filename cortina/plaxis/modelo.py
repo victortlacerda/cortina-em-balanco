@@ -298,10 +298,16 @@ class CortinaPlaxis:
         sc = caso.get("sobrecarga")
         self.cargas = []
         if sc and sc["q"]:          # um Line load por trecho do terreno (a carga acompanha o talude)
+            # o Line load do PLAXIS é por metro da linha (teste de reação no PLAXIS 2D, 26/12/2026: topo a 36,9° com
+            # qy = −10 deu σ'yy = −12,50 kPa); q da entrada é por metro na horizontal, então no trecho inclinado
+            # de β vai qy = −q·cos β (mesma força vertical total). Trecho vertical (degrau) não leva carga.
             for xa, ya, xb, yb in sc.get("trechos") or [(sc["x1"], 0.0, sc["x2"], 0.0)]:
+                if abs(xb - xa) < 1e-9:
+                    continue
+                qy = -sc["q"] * math.cos(math.atan2(yb - ya, xb - xa))
                 c_ = achar(g.lineload((xa, ya), (xb, yb)), "LineLoad")
-                tentar(log, "qy da sobrecarga", lambda c_=c_: definir(log, c_, "qy_start", -sc["q"], ("qy_start_ref", "qy")))
-                opcional(log, "qy no fim do trecho", lambda c_=c_: definir(log, c_, "qy_end", -sc["q"], ("qy_end_ref",)))
+                tentar(log, "qy da sobrecarga", lambda c_=c_, qy=qy: definir(log, c_, "qy_start", qy, ("qy_start_ref", "qy")))
+                opcional(log, "qy no fim do trecho", lambda c_=c_, qy=qy: definir(log, c_, "qy_end", qy, ("qy_end_ref",)))
                 self.cargas.append(c_)
             self.nomes["sobrecarga"] = [nome_de(c_) for c_ in self.cargas]
 
