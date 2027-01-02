@@ -30,6 +30,7 @@ class Perfil:
         self.zw = p["zw"]
         self.zwe = max(p["zw"], p["H"])           # lado escavado: rebaixado até o fundo
         self.q = p["q"] if q is None else q
+        self.k_min = float(p.get("sigma_a_min", 0.20) or 0.0)   # σ'a,min = k_min · σ'v (como no GEO5)
         self._sv_cache = {}
         self._terreno()
 
@@ -128,7 +129,12 @@ class Perfil:
     def sigma_a(self, z):
         m = self.mat(z + 1e-9)
         ka = self.Ka_atras(m["phi"])
-        return max(ka * self.sv(z) - 2 * m["c"] * math.sqrt(ka), 0.0)
+        return self.ativo(ka, self.sv(z), m["c"])
+
+    def ativo(self, ka, sv, c):
+        """σ'a = máx(Ka·σ'v − 2c'√Ka; 0), nunca menor que k_min·σ'v (σ'v já com a sobrecarga). Todas as contas de
+        empuxo ativo atrás da cortina (ficha, momento, método da viga sobre apoio elástico e memória) usam esta função."""
+        return max(max(ka * sv - 2 * c * math.sqrt(ka), 0.0), self.k_min * sv)
 
     def sigma_p(self, z):
         """Passivo bruto (sem FS) na frente da cortina, abaixo do fundo."""
@@ -147,7 +153,7 @@ class Perfil:
             ka, kp = self.K(m["phi"])
             zs.append(z)
             ka_t = self.Ka_atras(m["phi"])
-            sa.append(max(ka_t * (self.q + sv) - 2 * m["c"] * math.sqrt(ka_t), 0.0))
+            sa.append(self.ativo(ka_t, self.q + sv, m["c"]))
             sp.append(kp * svp + 2 * m["c"] * math.sqrt(kp) if z >= self.H - 1e-9 else 0.0)
             uw.append(self.u_atras(z) - self.u_frente(z))
             sv += self.gam(z + DZ / 2) * DZ

@@ -175,8 +175,8 @@ CAMPOS = [
       "só a parcela do concreto pela NBR 6118 (modelo I, sem estribos) e mostra a conta.", prog="slide",
       se={"slide_estaca": ["microestaca"]}),
     C("fck", "estaca", "fck do concreto (EA e EI da Plate no PLAXIS)", "MPa", 30.0,
-      "Resistência característica do concreto da estaca. O dimensionamento da armadura usa o diagrama retangular "
-      "da NBR 6118 para concretos até C50.", minimo=20, maximo=50),
+      "Resistência característica do concreto da estaca. O dimensionamento da armadura usa o diagrama "
+      "parábola-retângulo da NBR 6118 para concretos até C50.", minimo=20, maximo=50),
     C("alfa_E", "estaca", "αE (tipo de agregado, NBR 6118) (E da Plate no PLAXIS)", "", 1.0,
       "1,2 basalto e diabásio; 1,0 granito e gnaisse; 0,9 calcário; 0,7 arenito. Entra no módulo de elasticidade do concreto."),
     C("gamma_concreto", "estaca", "Peso específico do concreto (w da Plate no PLAXIS) (Unit Weight do concreto no Slide)", "kN/m³", 25.0,
@@ -219,6 +219,10 @@ CAMPOS = [
       "Se você já tem a rigidez da mola do topo (de um modelo 3D, por exemplo), informe aqui; ela substitui o "
       "cálculo pelo vão. 0 = calcular pelo vão.", minimo=0.0),
     # 7. empuxo e ficha
+    C("sigma_a_min", "empuxo", "Empuxo ativo mínimo σ'a,min / σ'v (Minimum dimensioning pressure no GEO5)", "", 0.20,
+      "Onde a coesão zera ou reduz muito o empuxo ativo (perto do topo), o diagrama atrás da cortina usa no mínimo esta "
+      "fração da tensão vertical efetiva: σ'a ≥ σ'a,min/σ'v · σ'v. 0,20 é o valor da configuração do GEO5 (Brasil), o "
+      "mesmo da cortina atirantada; use 0 para o Rankine puro.", minimo=0.0, maximo=1.0),
     C("FS_passivo", "empuxo", "FS do empuxo passivo (divide o passivo no cálculo manual)", "", 1.5,
       "O empuxo passivo (na frente, acima do ponto de rotação, e atrás, abaixo dele) é dividido por este fator no "
       "cálculo da ficha e do momento. Bowles (1997) e o USS Steel Sheet Piling Design Manual usam 1,5 a 2,0."),

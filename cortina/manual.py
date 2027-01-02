@@ -3,7 +3,8 @@
 Método completo da cortina em balanço (Bowles, 1997, cap. 13; USS Steel Sheet Piling Design Manual, 1984;
 Padfield e Mair, 1984), com N camadas e água, sem o acréscimo empírico de 20 % do método simplificado de Blum:
 1. empuxos de Rankine com coesão, peso submerso abaixo do NA:
-       atrás (ativo)    σ'a = Ka (q + σ'v) − 2c'√Ka ≥ 0         atrás (passivo)  σ'p = Kp (q + σ'v) + 2c'√Kp
+       atrás (ativo)    σ'a = Ka (q + σ'v) − 2c'√Ka ≥ σ'a,min (campo sigma_a_min × (q + σ'v); 0,20 como no GEO5)
+         atrás (passivo)  σ'p = Kp (q + σ'v) + 2c'√Kp
        frente (passivo) σ'p = Kp σ'v,f + 2c'√Kp                frente (ativo)   σ'a = Ka σ'v,f − 2c'√Ka ≥ 0
    (σ'v,f = tensão vertical efetiva no lado escavado, contada a partir do fundo) e a água líquida u_atrás − u_frente;
 2. a estaca gira em torno de um ponto O (profundidade z_O) abaixo do fundo: acima de O a cortina vai para a
@@ -56,7 +57,7 @@ def pressoes(perfil, zmax):
         ka, kp = perfil.K(m["phi"])
         c = m["c"]
         ka_t = perfil.Ka_atras(m["phi"])       # terreno inclinado atrás: Rankine com ω equivalente
-        sa_b[i] = max(ka_t * (perfil.q + sv) - 2 * c * math.sqrt(ka_t), 0.0)
+        sa_b[i] = perfil.ativo(ka_t, perfil.q + sv, c)
         sp_b[i] = kp * (perfil.q + sv) + 2 * c * math.sqrt(kp)
         if z >= H - 1e-9:
             sp_f[i] = kp * svf + 2 * c * math.sqrt(kp)

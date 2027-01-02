@@ -546,7 +546,7 @@ function mostrarResultado(rs) {
     let sit = null;
     if (unicaR && e) {
       const a = (rs.analisadas || []).find((x) => x.id_alt === e.id);
-      sit = a ? el("div", { class: a.aprovado ? "ok" : "nok" }, a.aprovado ? `APROVADA (FS = ${a.FS})`
+      sit = a && a.aprovado !== null ? el("div", { class: a.aprovado ? "ok" : "nok" }, a.aprovado ? `APROVADA (FS = ${a.FS})`
         : "REPROVADA: " + (a.motivos || []).join(", ")) : el("div", {}, "só cálculo manual");
     }
     esc.append(el("div", { class: "cartao" }, el("h3", {}, tit[k]), e ? el("div", {}, el("b", {}, e.id), el("div", {}, e.descricao), sit)

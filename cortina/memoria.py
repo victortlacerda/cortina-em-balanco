@@ -128,7 +128,8 @@ def secao_adotados(doc, adot, motor, p, der):
              for a in adot if outro not in a["rot"]])
     doc.h(2, "Premissas do método manual (pré-dimensionamento)")
     doc.lista([
-        "Empuxos de Rankine com coesão: σ'a = Ka σ'v − 2 c' √Ka ≥ 0 e σ'p = Kp σ'v + 2 c' √Kp, camada a camada; peso "
+        f"Empuxos de Rankine com coesão: σ'a = Ka σ'v − 2 c' √Ka, no mínimo {br(p['sigma_a_min'], 2)} σ'v atrás da "
+        "cortina, e σ'p = Kp σ'v + 2 c' √Kp, camada a camada; peso "
         "submerso abaixo do NA; sobrecarga q somada a σ'v atrás da cortina.",
         "Água: NA atrás na cota informada; no lado escavado rebaixado até o fundo (se estiver acima). A diferença de "
         "poropressão entre os dois lados entra como carga (sem fluxo).",
@@ -218,7 +219,7 @@ def secao_tensoes(doc, perfil, p, r0=None):
             _, kp = perfil.K(m["phi"])
             ka = perfil.Ka_atras(m["phi"])
             sv = perfil.sv(z)
-            sa = max(ka * sv - 2 * m["c"] * math.sqrt(ka), 0)
+            sa = perfil.ativo(ka, sv, m["c"])
             sp = kp * sv + 2 * m["c"] * math.sqrt(kp)
             linhas.append([br(z), m["nome"], br(ka, 3), br(kp, 3), br(sv, 1), br(sa, 1), br(sp, 1),
                            br(perfil.u_atras(z), 1), br(perfil.u_frente(z), 1)])
@@ -234,6 +235,10 @@ def secao_tensoes(doc, perfil, p, r0=None):
     doc.p("Empuxos de Rankine em cada profundidade, com coesão:")
     doc.eq(r"\sigma'_a = K_a\,\sigma'_v - 2\,c'\sqrt{K_a} \geq 0, \qquad \sigma'_p = K_p\,\sigma'_v + 2\,c'\sqrt{K_p}, "
            r"\qquad K_a = \tan^2\!\left(45^\circ - \frac{\varphi'}{2}\right) = \frac{1}{K_p}")
+    if perfil.k_min > 0:
+        doc.p(f"Empuxo mínimo atrás da cortina: onde a coesão zera ou reduz muito o empuxo (perto do topo), σ'a ≥ σ'a,min = "
+              f"{br(perfil.k_min, 2)} · (q + σ'v), como o Minimum dimensioning pressure do GEO5 (0,20 na configuração "
+              "Brasil). A tabela, a ficha e os esforços já usam esse mínimo.")
     doc.p(f"Terreno atrás da cortina: {perfil.terreno_txt}.")
     if perfil.omega_eq > 0:
         doc.p(f"Com terreno inclinado atrás da cortina, o empuxo ativo usa Rankine com terreno inclinado e o "

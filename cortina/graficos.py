@@ -66,7 +66,7 @@ def empuxos(item, p, arquivo):
     z, H = g["z"], r["H"]
     fs = r["FS_p"]
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 6.2), sharey=True)
-    a1.plot(g["sa_b"], z, color=EF.VERMELHO, lw=1.6, label="ativo atrás σ'a")
+    a1.plot(g["sa_b"], z, color=EF.VERMELHO, lw=1.6, label="ativo atrás σ'a (com o mínimo)")
     a1.plot(g["sp_b"], z, color=EF.VERMELHO, lw=1.0, ls=":", label="passivo atrás σ'p (atua abaixo de O)")
     a1.plot([-x for x in g["sp_f"]], z, color=EF.VERDE, lw=1.6, label="passivo na frente σ'p (sem FS)")
     a1.plot([-x / fs for x in g["sp_f"]], z, color=EF.VERDE, lw=1.0, ls="--", label=f"passivo na frente / FS_p = {br(fs, 2)}")
