@@ -215,3 +215,6 @@ A memória mostra a premissa e a ressalva de que a coesão a mais eleva o FS, co
   pouco maior; falta rodar de novo.
 - **Não afetados:** os casos com terreno horizontal (cos 0° = 1), os casos sem sobrecarga (FS 1,50 e 1,54), o
   Slide e o GEO5.
+- **Rodada nova no PLAXIS 2D (02/01/2027), com qy = −q·cos β e cRef = 2 kPa no talude:** todas as fases calcularam,
+  inclusive a inicial e a Safety. FS (ΣMsf) = 1,42 (1,4165), contra 1,4192 com a carga 6,4 % maior: a diferença é
+  desprezível. A porta foi 10020, para não cruzar com o PLAXIS 3D aberto, cujo Output usava a 10001.
